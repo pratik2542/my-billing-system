@@ -1484,8 +1484,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     }
   }, [chat, qaLoading]);
 
-  const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-  const groqApiKey = import.meta.env.VITE_GROQ_API_KEY as string | undefined;
+  // AI requests are routed securely through /api/ai (server-side GEMINI_API_KEY / GROQ_API_KEY)
 
   // --- Date Parsing Helper ---
   const parseInvoiceDate = (dateStr: string): number => {
@@ -2190,12 +2189,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       const aiSummary = buildAIDataSummary(dataToAnalyze, stats, bizDetection.type, isPredictionMode || timeFilter === 'prediction');
       const summaryJSON = JSON.stringify(aiSummary);
 
-      // 3. Initialize AI (Gemini with Groq fallback)
-      if (!geminiApiKey && !groqApiKey) {
-        setError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
-        return;
-      }
-
       // Track AI usage for admin
       onAiRequest?.();
 
@@ -2272,8 +2265,6 @@ Provide response in JSON with these exact fields:
 
       const { data: result } = await generateStructuredAIJson<AIAnalysisResult>({
         prompt: analysisPrompt,
-        geminiApiKey,
-        groqApiKey,
         geminiSchema: {
           type: Type.OBJECT,
           properties: {
@@ -2381,11 +2372,6 @@ Provide response in JSON with these exact fields:
       setQaError('Not enough data. Create some bills first.');
       return;
     }
-    if (!geminiApiKey && !groqApiKey) {
-      setQaError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
-      return;
-    }
-
     setQaLoading(true);
     setQaError('');
 
@@ -2460,8 +2446,6 @@ Provide response in JSON with these exact fields:
 
       const { data: parsed } = await generateStructuredAIJson<AIQAResult>({
         prompt: qaPrompt,
-        geminiApiKey,
-        groqApiKey,
         maxOutputTokens: 2500,
         geminiSchema: {
           type: Type.OBJECT,
@@ -2508,21 +2492,6 @@ Provide response in JSON with these exact fields:
           required: ['language', 'answer']
         },
         groqSystemPrompt: 'You are an expert Indian billing analytics assistant. Answer in English or Gujarati as requested and return a valid JSON object with keys "language" ("en"|"gu"), "answer" (string), and optional "charts" (array).',
-        onPartialAnswerExtract: (rawText: string) => {
-          const answerMatch = rawText.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)/s);
-          if (answerMatch && answerMatch[1]) {
-            return {
-              language: 'en',
-              answer: answerMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'),
-              charts: [],
-            };
-          }
-          return {
-            language: 'en',
-            answer: 'Here is the revenue breakdown based on your billing history.',
-            charts: [],
-          };
-        },
       });
 
       let rawCharts = parsed.charts || [];

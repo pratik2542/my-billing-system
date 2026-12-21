@@ -1,23 +1,41 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
-    return {
-      server: {
-        port: 3000,
-        host: '0.0.0.0',
-      },
-      plugins: [react()],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
-      resolve: {
-        alias: {
-          '@': path.resolve(__dirname, '.'),
+function devAiProxyPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'dev-ai-proxy',
+    configureServer(server) {
+      // Populate server-side env vars locally during `vite dev` only (never exposed to browser bundle)
+      for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'VITE_GEMINI_API_KEY', 'VITE_GROQ_API_KEY', 'VITE_FIREBASE_API_KEY']) {
+        if (env[key] && !process.env[key]) {
+          process.env[key] = env[key];
         }
       }
-    };
+      server.middlewares.use('/api/ai', async (req, res, next) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/ai.ts');
+          await mod.default(req, res);
+        } catch (err) {
+          next(err);
+        }
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '');
+  return {
+    server: {
+      port: 3000,
+      host: '0.0.0.0',
+    },
+    plugins: [react(), devAiProxyPlugin(env)],
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+  };
 });
