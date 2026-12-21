@@ -57,4 +57,4 @@ async function mountApp() {
   }
 }
 
-mountApp().catch(console.error);
+mountApp().catch(console.error);

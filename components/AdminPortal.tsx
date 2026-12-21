@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Capacitor } from "@capacitor/core";
 import { db, firebaseConfig } from "../firebase";
 import { collection, collectionGroup, doc, getDocs, setDoc, updateDoc, onSnapshot, query, orderBy, limit, deleteDoc } from "firebase/firestore";
 import { initializeApp, getApps } from "firebase/app";
@@ -1942,6 +1943,7 @@ export const AdminPortal: React.FC = () => {
   const [showOfflineLicenseModal, setShowOfflineLicenseModal] = useState(false);
   const [showExportOfflineModal, setShowExportOfflineModal] = useState(false);
   const [showAndroidApkModal, setShowAndroidApkModal] = useState(false);
+  const isNativeAndroid = Capacitor.isNativePlatform() || (typeof window !== "undefined" && !!(window as any).AndroidNativeBridge);
 
   // ── Export for Offline Import ─────────────────────────────────────────────
   const handleExportForOffline = useCallback(async () => {
@@ -2257,13 +2259,15 @@ export const AdminPortal: React.FC = () => {
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">Manage users, login limits, activate/deactivate accounts, monitor health</p>
           </div>
           <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
-            <button
-              onClick={() => setShowAndroidApkModal(true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
-              title="Download signed Android APK for testing & Play Store bundle info"
-            >
-              <Smartphone size={16}/> Download APK
-            </button>
+            {!isNativeAndroid && (
+              <button
+                onClick={() => setShowAndroidApkModal(true)}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
+                title="Download signed Android APK for testing & Play Store bundle info"
+              >
+                <Smartphone size={16}/> Download APK
+              </button>
+            )}
             <button
               onClick={() => { setEditingOfflineClient(null); setShowOfflineLicenseModal(true); }}
               className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs"
@@ -2369,7 +2373,7 @@ export const AdminPortal: React.FC = () => {
           onClose={() => setShowExportOfflineModal(false)}
         />
       )}
-      {showAndroidApkModal && (
+      {!isNativeAndroid && showAndroidApkModal && (
         <AndroidApkModal
           onClose={() => setShowAndroidApkModal(false)}
         />
