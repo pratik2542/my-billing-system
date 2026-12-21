@@ -1,12 +1,12 @@
 {
-  "version": "1.0.17",
-  "versionCode": 10017,
-  "fileName": "Universal-Billing-System-v1.0.17.apk",
-  "aabFileName": "Universal-Billing-System-v1.0.17-playstore.aab",
+  "version": "1.0.18",
+  "versionCode": 10018,
+  "fileName": "Universal-Billing-System-v1.0.18.apk",
+  "aabFileName": "Universal-Billing-System-v1.0.18-playstore.aab",
   "packageId": "com.universal.billingsystem",
-  "sizeBytes": 5806349,
+  "sizeBytes": 5806355,
   "sizeFormatted": "5.54 MB",
   "aabSizeFormatted": "5.36 MB",
-  "builtAt": "2026-12-21T20:50:29.377Z",
+  "builtAt": "2026-12-21T21:17:17.465Z",
   "downloadPath": "/downloads/universal-billing-system.apk"
 }

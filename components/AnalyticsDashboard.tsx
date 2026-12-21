@@ -1484,8 +1484,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     }
   }, [chat, qaLoading]);
 
-  const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-  const groqApiKey = import.meta.env.VITE_GROQ_API_KEY as string | undefined;
+  // AI requests run securely via /api/ai (server-side GEMINI_API_KEY / GROQ_API_KEY)
 
   // --- Date Parsing Helper ---
   const parseInvoiceDate = (dateStr: string): number => {
@@ -2190,13 +2189,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       const aiSummary = buildAIDataSummary(dataToAnalyze, stats, bizDetection.type, isPredictionMode || timeFilter === 'prediction');
       const summaryJSON = JSON.stringify(aiSummary);
 
-      // 3. Initialize AI (Gemini with Groq fallback)
-      if (!geminiApiKey && !groqApiKey) {
-        setError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
-        return;
-      }
-
-      // Track AI usage for admin
+      // 3. Track AI usage for admin (AI runs via /api/ai proxy)
       onAiRequest?.();
 
       // 4. Build business-aware prompt
@@ -2379,11 +2372,6 @@ Provide response in JSON with these exact fields:
       setQaError('Not enough data. Create some bills first.');
       return;
     }
-    if (!geminiApiKey && !groqApiKey) {
-      setQaError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
-      return;
-    }
-
     setQaLoading(true);
     setQaError('');
 

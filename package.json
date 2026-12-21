@@ -1,7 +1,7 @@
 {
     "name": "universal-billing-system",
     "private": true,
-    "version": "1.0.17",
+    "version": "1.0.18",
     "description": "Offline billing and invoice management system",
     "author": "Pratik",
     "type": "module",
