@@ -2527,8 +2527,34 @@ Provide response in JSON with these exact fields:
 
       let rawCharts = parsed.charts || [];
 
-      // Filter and sanitize charts: keep only objects with valid array data/bars
-      let finalCharts = (rawCharts as any[]).filter(c => c && typeof c === 'object' && ((Array.isArray(c.data) && c.data.length > 0) || (Array.isArray(c.bars) && c.bars.length > 0))) as AIChartSpec[];
+      // Normalize chart items across providers (e.g. Groq may emit label instead of name) and sanitize
+      let finalCharts = (rawCharts as any[])
+        .filter(c => c && typeof c === 'object' && ((Array.isArray(c.data) && c.data.length > 0) || (Array.isArray(c.bars) && c.bars.length > 0)))
+        .map(c => {
+          if (c.type === 'pie' && Array.isArray(c.data)) {
+            return {
+              ...c,
+              title: c.title || 'Distribution',
+              data: c.data.map((d: any) => ({
+                ...d,
+                name: d.name || d.label || 'Item',
+                value: Number(d.value) || 0,
+              })),
+            };
+          }
+          if (c.type === 'bar' && Array.isArray(c.data)) {
+            return {
+              ...c,
+              title: c.title || 'Revenue Trend',
+              data: c.data.map((d: any) => ({
+                ...d,
+                dateStr: d.dateStr || d.date || d.label || d.name || '',
+                revenue: Number(d.revenue ?? d.value) || 0,
+              })),
+            };
+          }
+          return c;
+        }) as AIChartSpec[];
 
       // Deduplicate by chart title & type, limit to max 2 charts per AI response
       const seen = new Set<string>();
