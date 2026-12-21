@@ -1,0 +1,13 @@
+{
+  "appId": "com.universal.billingsystem",
+  "appName": "Universal Billing System",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

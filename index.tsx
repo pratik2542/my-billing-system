@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { initAndroidNativeBridge } from './androidBridge';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -44,6 +45,8 @@ async function mountApp() {
       </React.StrictMode>
     );
   } else {
+    // Initialize Android native bridge (print/download/back button) when running in APK
+    initAndroidNativeBridge();
     // Cloud web mode — original Firebase-connected app
     const { default: App } = await import('./App');
     root.render(

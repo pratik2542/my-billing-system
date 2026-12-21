@@ -124,10 +124,15 @@ export function printInvoiceElement(
   // 'afterprint' is standard in Chromium, Electron, Edge, Firefox, Safari
   window.addEventListener('afterprint', cleanup, { once: true });
 
-  // 6. Short delay for DOM repaint, then trigger print
+  // 6. Short delay for DOM repaint, then trigger print (native Android PrintManager when inside APK)
   setTimeout(() => {
-    window.print();
-    // Safety fallback: in case afterprint doesn't fire (older browser or edge-case),
+    const androidBridge = typeof window !== 'undefined' ? (window as any).AndroidNativeBridge : null;
+    if (androidBridge?.printPage) {
+      androidBridge.printPage(document.title || 'Universal_Billing_Invoice');
+    } else {
+      window.print();
+    }
+    // Safety fallback: in case afterprint doesn't fire (older browser or Android PrintManager),
     // ensure cleanup runs eventually
     setTimeout(cleanup, 15000);
   }, 100);

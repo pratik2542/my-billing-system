@@ -59,3 +59,13 @@ Thumbs.db
 # Electron temporary runtime locks
 Singleton*
 
+# Android keystore & signing secrets (Play Store key - NEVER commit)
+*.jks
+*.keystore
+keystore.properties
+android/keystore/
+android/local.properties
+android/.gradle/
+android/app/build/
+
+

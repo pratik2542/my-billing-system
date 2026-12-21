@@ -840,6 +840,149 @@ const UserDetailDrawer: React.FC<{ profile: UserProfile; activityLogs?: UserActi
   );
 };
 
+// ---- Android App (APK) Download & Play Store Modal ----
+interface ApkMeta {
+  version: string;
+  versionCode: number;
+  fileName: string;
+  sizeFormatted: string;
+  packageId: string;
+  builtAt: string;
+  downloadPath: string;
+}
+
+const AndroidApkModal: React.FC<{
+  onClose: () => void;
+}> = ({ onClose }) => {
+  const [apkMeta, setApkMeta] = useState<ApkMeta | null>(null);
+  const [loadingMeta, setLoadingMeta] = useState(true);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/downloads/apk-meta.json", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setApkMeta(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingMeta(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const downloadPath = apkMeta?.downloadPath || "/downloads/universal-billing-system.apk";
+  const fileName = apkMeta?.fileName || "Universal-Billing-System.apk";
+  const fullDownloadUrl = typeof window !== "undefined" ? `${window.location.origin}${downloadPath}` : downloadPath;
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(fullDownloadUrl);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2500);
+    } catch {
+      // Fallback ignored
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200 animate-fadeIn">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-teal-700 to-emerald-700 text-white">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+              <Smartphone size={20} className="text-white" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base sm:text-lg leading-tight">Android App (APK)</h3>
+              <p className="text-[11px] text-emerald-100">Download &amp; test on Android before Play Store launch</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-white/20 rounded-lg text-white/80 hover:text-white cursor-pointer">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-500 uppercase tracking-wide">App Package</span>
+              <span className="font-mono font-bold text-slate-800">{apkMeta?.packageId || "com.universal.billingsystem"}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-500 uppercase tracking-wide">Version</span>
+              <span className="font-bold text-emerald-700">
+                {loadingMeta ? "Checking..." : `v${apkMeta?.version || "1.0.12"} (Build ${apkMeta?.versionCode || 10012})`}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-500 uppercase tracking-wide">File Size</span>
+              <span className="font-bold text-slate-800">{apkMeta?.sizeFormatted || "Signed Release APK"}</span>
+            </div>
+            {apkMeta?.builtAt && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-500 uppercase tracking-wide">Built On</span>
+                <span className="text-slate-600">{new Date(apkMeta.builtAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <a
+              href={downloadPath}
+              download={fileName}
+              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors"
+            >
+              <Download size={18} />
+              <span>Download APK</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="sm:w-auto px-4 py-3 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              title="Copy direct APK link to open on your Android phone"
+            >
+              {copiedUrl ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
+              <span>{copiedUrl ? "Link Copied" : "Copy Link"}</span>
+            </button>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 space-y-1.5">
+            <div className="font-bold flex items-center gap-1.5 text-amber-800">
+              <AlertTriangle size={14} className="shrink-0" />
+              <span>How to Test on Your Android Phone</span>
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-[11px] text-amber-900/90 leading-relaxed">
+              <li>Download the <strong>.apk</strong> file above directly on your Android phone (or transfer via WhatsApp/USB).</li>
+              <li>Tap the downloaded file and allow <strong>&ldquo;Install unknown apps&rdquo;</strong> for your browser/file manager if prompted.</li>
+              <li>Open <strong>Universal Billing System</strong> and sign in with your account to test billing, printing/PDF, and WhatsApp sharing.</li>
+            </ol>
+          </div>
+
+          <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-xs text-indigo-900 flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="font-bold text-indigo-800">Ready for Google Play Store?</div>
+              <p className="text-[11px] text-indigo-900/80 leading-relaxed">
+                Google Play Console requires the signed <strong>.aab (App Bundle)</strong> file generated alongside this APK in GitHub Releases &amp; your local <code className="bg-indigo-100 px-1 rounded">release/</code> folder.
+              </p>
+            </div>
+            <a
+              href="https://github.com/pratik2542/my-billing-system/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1"
+            >
+              <span>Releases</span>
+              <ArrowUpRight size={12} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ---- Export for Offline Modal (Per-Business or All) ----
 const ExportOfflineModal: React.FC<{
   profiles: UserProfile[];
@@ -1798,6 +1941,7 @@ export const AdminPortal: React.FC = () => {
   const [isExportingOffline, setIsExportingOffline] = useState(false);
   const [showOfflineLicenseModal, setShowOfflineLicenseModal] = useState(false);
   const [showExportOfflineModal, setShowExportOfflineModal] = useState(false);
+  const [showAndroidApkModal, setShowAndroidApkModal] = useState(false);
 
   // ── Export for Offline Import ─────────────────────────────────────────────
   const handleExportForOffline = useCallback(async () => {
@@ -2112,7 +2256,14 @@ export const AdminPortal: React.FC = () => {
             <h2 className="text-lg sm:text-xl md:text-2xl font-bold flex items-center gap-2"><ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400"/>Admin Portal</h2>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">Manage users, login limits, activate/deactivate accounts, monitor health</p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => setShowAndroidApkModal(true)}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
+              title="Download signed Android APK for testing & Play Store bundle info"
+            >
+              <Smartphone size={16}/> Download APK
+            </button>
             <button
               onClick={() => { setEditingOfflineClient(null); setShowOfflineLicenseModal(true); }}
               className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs"
@@ -2216,6 +2367,11 @@ export const AdminPortal: React.FC = () => {
         <ExportOfflineModal
           profiles={enrichedProfiles}
           onClose={() => setShowExportOfflineModal(false)}
+        />
+      )}
+      {showAndroidApkModal && (
+        <AndroidApkModal
+          onClose={() => setShowAndroidApkModal(false)}
         />
       )}
     </div>
