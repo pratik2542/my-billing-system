@@ -198,14 +198,14 @@ const AddUserModal: React.FC<AddUserModalProps> = ({ onClose, onCreated, profile
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-        <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-5 flex items-center justify-between">
-          <div className="flex items-center gap-2"><UserPlus size={20}/><h2 className="font-bold text-lg">{mode === "create" ? "Add New User" : "Sync Existing Account"}</h2></div>
-          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-full"><X size={18}/></button>
+    <div className="fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2"><UserPlus size={20}/><h2 className="font-bold text-base sm:text-lg">{mode === "create" ? "Add New User" : "Sync Existing Account"}</h2></div>
+          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-full cursor-pointer"><X size={18}/></button>
         </div>
 
-        <div className="flex border-b border-slate-200 bg-slate-50">
+        <div className="flex border-b border-slate-200 bg-slate-50 shrink-0">
           <button
             type="button"
             onClick={() => setMode("create")}
@@ -222,7 +222,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({ onClose, onCreated, profile
           </button>
         </div>
 
-        <form onSubmit={handleCreateOrSync} className="p-6 space-y-4">
+        <form onSubmit={handleCreateOrSync} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {mode === "create" && (
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Business Account Workspace</label>
@@ -2237,7 +2237,7 @@ export const AdminPortal: React.FC = () => {
   const activeUsersCount = enrichedProfiles.filter((p) => p.status === "active").length;
   const blockedUsersCount = enrichedProfiles.filter((p) => p.status === "blocked").length;
   const totalInvoices = totalInvoicesCount > 0 ? totalInvoicesCount : enrichedProfiles.reduce((s, p) => s + (p.invoiceCount || 0), 0);
-  const tabCls = (t: AdminTab) => `flex items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-4 py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-tight sm:tracking-wide border-b-2 transition-colors ${activeTab === t ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700"}`;
+  const tabCls = (t: AdminTab) => `shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-3 text-xs font-bold uppercase tracking-wide border-b-2 transition-colors cursor-pointer ${activeTab === t ? "border-indigo-600 text-indigo-600 bg-white" : "border-transparent text-slate-500 hover:text-slate-700"}`;
 
   const handleDeleteOfflineClient = async (id: string, name: string) => {
     if (!window.confirm(`Are you sure you want to remove offline client record "${name}" from Cloud storage?\n\nNote: If this client has already activated their desktop app with their key, the app continues to validate locally offline until expired.`)) {
@@ -2251,74 +2251,74 @@ export const AdminPortal: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="max-w-6xl mx-auto w-full bg-white md:rounded-lg shadow-sm border-0 md:border border-slate-200 flex flex-col h-full overflow-hidden">
+    <div className="h-full flex flex-col overflow-y-auto md:overflow-hidden">
+      <div className="max-w-6xl mx-auto w-full bg-white md:rounded-lg shadow-sm border-0 md:border border-slate-200 flex flex-col md:h-full md:overflow-hidden">
         <div className="p-3.5 sm:p-5 border-b border-slate-200 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0">
           <div>
             <h2 className="text-lg sm:text-xl md:text-2xl font-bold flex items-center gap-2"><ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400"/>Admin Portal</h2>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">Manage users, login limits, activate/deactivate accounts, monitor health</p>
           </div>
-          <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap gap-2 w-full md:w-auto">
             {!isNativeAndroid && (
               <button
                 onClick={() => setShowAndroidApkModal(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 bg-teal-600 hover:bg-teal-700 text-white px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
                 title="Download signed Android APK for testing & Play Store bundle info"
               >
-                <Smartphone size={16}/> Download APK
+                <Smartphone size={15}/> <span className="truncate">Download APK</span>
               </button>
             )}
             <button
               onClick={() => { setEditingOfflineClient(null); setShowOfflineLicenseModal(true); }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 bg-amber-600 hover:bg-amber-700 text-white px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
               title="Generate a machine-locked offline license key for a customer's computer"
             >
-              <KeyRound size={16}/> Offline License Keygen
+              <KeyRound size={15}/> <span className="truncate">License Keygen</span>
             </button>
             <button
               onClick={() => setShowExportOfflineModal(true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
               title="Export data as JSON for import into the offline desktop app"
             >
-              <Download size={16}/> Export for Offline
+              <Download size={15}/> <span className="truncate">Export Data</span>
             </button>
-            <button onClick={() => { setPreselectedBusinessId(undefined); setShowAddUser(true); }} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs">
-              <UserPlus size={16}/> Add / Sync User
+            <button onClick={() => { setPreselectedBusinessId(undefined); setShowAddUser(true); }} className="flex items-center justify-center gap-1.5 sm:gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 sm:px-3.5 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer">
+              <UserPlus size={15}/> <span className="truncate">Add / Sync User</span>
             </button>
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 border-b border-slate-200 shrink-0">
           <div className="p-2.5 sm:p-4 text-center">
-            <div className="text-xl sm:text-2xl font-bold text-indigo-600">{enrichedProfiles.length}</div>
-            <div className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase mt-0.5 sm:mt-1 truncate">Total Users ({activeUsersCount} Active, {blockedUsersCount} Blocked)</div>
+            <div className="text-lg sm:text-2xl font-bold text-indigo-600">{enrichedProfiles.length}</div>
+            <div className="text-[10px] text-slate-500 font-bold uppercase mt-0.5 truncate">Users ({activeUsersCount} Active, {blockedUsersCount} Blk)</div>
           </div>
-          <div className="p-2.5 sm:p-4 text-center"><div className="text-xl sm:text-2xl font-bold text-slate-700">{totalInvoices}</div><div className="text-[9px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 sm:mt-1 truncate">Total Invoices</div></div>
-          <div className="p-2.5 sm:p-4 text-center"><div className="text-xl sm:text-2xl font-bold text-violet-600">{totalAiRequests}</div><div className="text-[9px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 sm:mt-1 truncate">AI Requests</div></div>
-          <div className="p-2.5 sm:p-4 text-center"><div className={`text-xl sm:text-2xl font-bold ${totalErrors > 0 ? "text-red-600" : "text-green-600"}`}>{totalErrors}</div><div className="text-[9px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 sm:mt-1 truncate">Total Errors</div></div>
+          <div className="p-2.5 sm:p-4 text-center"><div className="text-lg sm:text-2xl font-bold text-slate-700">{totalInvoices}</div><div className="text-[10px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 truncate">Total Invoices</div></div>
+          <div className="p-2.5 sm:p-4 text-center"><div className="text-lg sm:text-2xl font-bold text-violet-600">{totalAiRequests}</div><div className="text-[10px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 truncate">AI Requests</div></div>
+          <div className="p-2.5 sm:p-4 text-center"><div className={`text-lg sm:text-2xl font-bold ${totalErrors > 0 ? "text-red-600" : "text-green-600"}`}>{totalErrors}</div><div className="text-[10px] sm:text-xs text-slate-500 uppercase font-bold mt-0.5 truncate">Total Errors</div></div>
         </div>
-        <div className="grid grid-cols-5 border-b border-slate-200 shrink-0 w-full bg-slate-50/50">
+        <div className="flex overflow-x-auto no-scrollbar md:grid md:grid-cols-5 border-b border-slate-200 shrink-0 w-full bg-slate-50 sticky top-0 z-20">
           <button className={tabCls("users")} onClick={() => setActiveTab("users")}>
             <Users size={14} className="shrink-0"/>
-            <span className="truncate">Users<span className="hidden sm:inline"> ({enrichedProfiles.length})</span></span>
+            <span>Users ({enrichedProfiles.length})</span>
           </button>
           <button className={tabCls("businesses")} onClick={() => setActiveTab("businesses")}>
             <Building size={14} className="shrink-0"/>
-            <span className="truncate">Businesses</span>
+            <span>Businesses</span>
           </button>
           <button className={tabCls("offline_clients")} onClick={() => setActiveTab("offline_clients")}>
             <KeyRound size={14} className="shrink-0 text-amber-500"/>
-            <span className="truncate">Offline Clients<span className="hidden sm:inline"> ({offlineClients.length})</span></span>
+            <span>Offline Keys ({offlineClients.length})</span>
           </button>
           <button className={tabCls("errors")} onClick={() => setActiveTab("errors")}>
             <Bug size={14} className="shrink-0"/>
-            <span className="truncate"><span className="sm:hidden">Errors</span><span className="hidden sm:inline">Error Logs</span></span>
+            <span>Errors{totalErrors > 0 ? ` (${totalErrors})` : ""}</span>
           </button>
           <button className={tabCls("usage")} onClick={() => setActiveTab("usage")}>
             <BarChart3 size={14} className="shrink-0"/>
-            <span className="truncate">Usage</span>
+            <span>Usage</span>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div className="md:flex-1 md:overflow-y-auto">
           {loading ? <div className="flex items-center justify-center py-16"><Loader2 size={28} className="animate-spin text-slate-400"/></div>
           : activeTab === "users" ? (
             <UsersTabContent
@@ -2389,8 +2389,58 @@ const UsersTabContent: React.FC<{
   onDeleteUser: (p: UserProfile) => void;
   onViewUser: (p: UserProfile) => void;
   onEditUser: (p: UserProfile) => void;
-}> = ({ profiles, deletingId, onDeleteUser, onViewUser, onEditUser }) => (
+}> = ({ profiles, deletingId, onDeleteUser, onViewUser, onEditUser }) => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "blocked">("all");
+
+  const filteredProfiles = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return profiles.filter((p) => {
+      if (statusFilter !== "all" && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        (p.displayName || "").toLowerCase().includes(q) ||
+        (p.email || "").toLowerCase().includes(q) ||
+        (p.businessName || "").toLowerCase().includes(q)
+      );
+    });
+  }, [profiles, searchQuery, statusFilter]);
+
+  return (
   <div>
+    {/* Search & Status Filter Bar */}
+    <div className="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+      <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 flex-1">
+        <Filter size={15} className="text-slate-400 shrink-0" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search users, email, or business..."
+          className="w-full text-xs sm:text-sm outline-none bg-transparent"
+        />
+        {searchQuery && (
+          <button onClick={() => setSearchQuery("")} className="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer">✕</button>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shrink-0">
+        {(["all", "active", "blocked"] as const).map((st) => (
+          <button
+            key={st}
+            type="button"
+            onClick={() => setStatusFilter(st)}
+            className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-colors cursor-pointer ${
+              statusFilter === st
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {st}
+          </button>
+        ))}
+      </div>
+    </div>
+
     <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-100 text-slate-600 text-xs uppercase font-bold sticky top-0 z-10">
@@ -2404,7 +2454,7 @@ const UsersTabContent: React.FC<{
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {profiles.map((p) => (
+          {filteredProfiles.map((p) => (
             <tr key={p.uid} className="hover:bg-slate-50/80 transition-colors">
               <td className="p-4">
                 <div className="flex items-center gap-3">
@@ -2468,13 +2518,13 @@ const UsersTabContent: React.FC<{
               </td>
             </tr>
           ))}
-          {profiles.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">No users found</td></tr>}
+          {filteredProfiles.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">No users found</td></tr>}
         </tbody>
       </table>
     </div>
     {/* Mobile Card List */}
     <div className="md:hidden p-3 space-y-3">
-      {profiles.map((p) => (
+      {filteredProfiles.map((p) => (
         <div key={p.uid} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2.5">
@@ -2535,10 +2585,11 @@ const UsersTabContent: React.FC<{
           </div>
         </div>
       ))}
-      {profiles.length === 0 && <div className="text-center py-12 text-slate-400"><Users size={40} className="mx-auto mb-2 opacity-20"/><p>No users found</p></div>}
+      {filteredProfiles.length === 0 && <div className="text-center py-12 text-slate-400"><Users size={40} className="mx-auto mb-2 opacity-20"/><p>No users found</p></div>}
     </div>
   </div>
-);
+  );
+};
 
 // ---- Businesses Tab Content ----
 const BusinessesTabContent: React.FC<{
@@ -2547,6 +2598,7 @@ const BusinessesTabContent: React.FC<{
   onInspectBill: (b: { businessId: string; businessName: string }) => void;
   onManageInvoices: (b: { businessId: string; businessName: string }) => void;
 }> = ({ profiles, onAddMember, onInspectBill, onManageInvoices }) => {
+  const [searchQuery, setSearchQuery] = useState("");
   const businessMap: Record<string, { businessId: string; businessName: string; members: UserProfile[]; totalInvoices: number }> = {};
 
   profiles.forEach(p => {
@@ -2567,14 +2619,35 @@ const BusinessesTabContent: React.FC<{
     b.totalInvoices = ownerOrFirst?.invoiceCount || 0;
   });
 
-  const businessList = Object.values(businessMap);
+  const allBusinesses = Object.values(businessMap);
+  const q = searchQuery.toLowerCase().trim();
+  const businessList = q
+    ? allBusinesses.filter(b =>
+        b.businessName.toLowerCase().includes(q) ||
+        b.businessId.toLowerCase().includes(q) ||
+        b.members.some(m => (m.email || '').toLowerCase().includes(q) || (m.displayName || '').toLowerCase().includes(q))
+      )
+    : allBusinesses;
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="p-3 sm:p-4 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
           <Building size={16} className="text-indigo-600" /> Active Business Workspaces ({businessList.length})
         </h3>
+        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 w-full sm:w-72">
+          <Filter size={15} className="text-slate-400 shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search business or member email..."
+            className="w-full text-xs sm:text-sm outline-none bg-transparent"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery("")} className="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer">✕</button>
+          )}
+        </div>
       </div>
 
       {businessList.length === 0 ? (

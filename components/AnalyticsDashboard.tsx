@@ -3,7 +3,8 @@ import { Invoice, Product, Customer, BusinessSettings } from '../types';
 import { CustomerSpendingModal } from './CustomerSpendingModal';
 import { ProductAnalysisModal } from './ProductAnalysisModal';
 import { VolumeDetailModal, VolumeAnalysisData } from './VolumeDetailModal';
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { generateStructuredAIJson } from "../aiHelper";
 import { openWhatsApp, openExternal } from '../electron-api';
 import {
   BarChart3,
@@ -1484,6 +1485,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   }, [chat, qaLoading]);
 
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
+  const groqApiKey = import.meta.env.VITE_GROQ_API_KEY as string | undefined;
 
   // --- Date Parsing Helper ---
   const parseInvoiceDate = (dateStr: string): number => {
@@ -2188,13 +2190,11 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       const aiSummary = buildAIDataSummary(dataToAnalyze, stats, bizDetection.type, isPredictionMode || timeFilter === 'prediction');
       const summaryJSON = JSON.stringify(aiSummary);
 
-      // 3. Initialize Gemini
-      if (!geminiApiKey) {
-        setError('Missing Gemini API key. Add VITE_GEMINI_API_KEY in .env.local and restart.');
+      // 3. Initialize AI (Gemini with Groq fallback)
+      if (!geminiApiKey && !groqApiKey) {
+        setError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
         return;
       }
-
-      const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
       // Track AI usage for admin
       onAiRequest?.();
@@ -2233,9 +2233,7 @@ REPORT MODE: Provide a comprehensive business health report.
 Focus on actionable insights specific to a ${bizDetection.type} business.
 `;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: `
+      const analysisPrompt = `
 You are an expert business intelligence analyst specializing in small/medium Indian businesses.
 ${businessContext}
 ${predictionPrompt}
@@ -2247,7 +2245,7 @@ Analyze all data thoroughly and provide CONCISE, SPECIFIC insights.
 Do NOT use generic advice. Reference actual product names, customer names, and numbers from the data.
 All monetary values are in Indian Rupees (₹).
 
-Provide response in JSON with these fields:
+Provide response in JSON with these exact fields:
 - "business_health": One specific sentence about business status referencing real numbers
 - "business_type": The detected business type ("${bizDetection.type}")
 - "sales_forecast": 1-2 sentence forecast with specific numbers
@@ -2270,43 +2268,45 @@ Provide response in JSON with these fields:
 - "confidence_level": "High", "Medium", or "Low" based on data quality/quantity
 - "seasonal_adjustment": One sentence about upcoming seasonal factors
 - "order_frequency_trend": "Increasing", "Stable", or "Declining"
-`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              business_health: { type: Type.STRING },
-              business_type: { type: Type.STRING },
-              sales_forecast: { type: Type.STRING },
-              forecast_revenue: { type: Type.NUMBER },
-              growth_trends: { type: Type.STRING },
-              growth_percentage: { type: Type.NUMBER },
-              seasonal_patterns: { type: Type.STRING },
-              top_selling_days: { type: Type.ARRAY, items: { type: Type.STRING } },
-              customer_behavior_insight: { type: Type.STRING },
-              customer_segments: { type: Type.STRING },
-              high_value_customer_count: { type: Type.NUMBER },
-              top_performing_product_insight: { type: Type.STRING },
-              inventory_insights: { type: Type.STRING },
-              low_stock_items: { type: Type.ARRAY, items: { type: Type.STRING } },
-              actionable_tips: { type: Type.ARRAY, items: { type: Type.STRING } },
-              business_kpi_label: { type: Type.STRING },
-              business_kpi_value: { type: Type.STRING },
-              predicted_top_products: { type: Type.ARRAY, items: { type: Type.STRING } },
-              churn_risk_customers: { type: Type.ARRAY, items: { type: Type.STRING } },
-              confidence_level: { type: Type.STRING },
-              seasonal_adjustment: { type: Type.STRING },
-              order_frequency_trend: { type: Type.STRING }
-            },
-            required: ["business_health", "customer_behavior_insight", "top_performing_product_insight", "actionable_tips"]
-          }
-        }
+`;
+
+      const { data: result } = await generateStructuredAIJson<AIAnalysisResult>({
+        prompt: analysisPrompt,
+        geminiApiKey,
+        groqApiKey,
+        geminiSchema: {
+          type: Type.OBJECT,
+          properties: {
+            business_health: { type: Type.STRING },
+            business_type: { type: Type.STRING },
+            sales_forecast: { type: Type.STRING },
+            forecast_revenue: { type: Type.NUMBER },
+            growth_trends: { type: Type.STRING },
+            growth_percentage: { type: Type.NUMBER },
+            seasonal_patterns: { type: Type.STRING },
+            top_selling_days: { type: Type.ARRAY, items: { type: Type.STRING } },
+            customer_behavior_insight: { type: Type.STRING },
+            customer_segments: { type: Type.STRING },
+            high_value_customer_count: { type: Type.NUMBER },
+            top_performing_product_insight: { type: Type.STRING },
+            inventory_insights: { type: Type.STRING },
+            low_stock_items: { type: Type.ARRAY, items: { type: Type.STRING } },
+            actionable_tips: { type: Type.ARRAY, items: { type: Type.STRING } },
+            business_kpi_label: { type: Type.STRING },
+            business_kpi_value: { type: Type.STRING },
+            predicted_top_products: { type: Type.ARRAY, items: { type: Type.STRING } },
+            churn_risk_customers: { type: Type.ARRAY, items: { type: Type.STRING } },
+            confidence_level: { type: Type.STRING },
+            seasonal_adjustment: { type: Type.STRING },
+            order_frequency_trend: { type: Type.STRING }
+          },
+          required: ["business_health", "customer_behavior_insight", "top_performing_product_insight", "actionable_tips"]
+        },
+        groqSystemPrompt: 'You are an expert business intelligence analyst for Indian SMBs. Return a single valid JSON object with the requested fields, referencing real figures, products, and customers from the data.',
       });
 
-      // 5. Parse Response
-      if (response.text) {
-        const result = JSON.parse(response.text) as AIAnalysisResult;
+      // 5. Store Result
+      if (result && result.business_health) {
         setAnalysis(result);
         if (useGlobalData) {
           setCachedPrediction(result);
@@ -2315,9 +2315,9 @@ Provide response in JSON with these fields:
         setError("AI could not generate a response. Please try again.");
       }
 
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError("Failed to generate insights. Please check your API key configuration.");
+      setError(`Failed to generate insights. ${err?.message || 'Check your AI API key configuration.'}`);
     } finally {
       setLoading(false);
     }
@@ -2381,8 +2381,8 @@ Provide response in JSON with these fields:
       setQaError('Not enough data. Create some bills first.');
       return;
     }
-    if (!geminiApiKey) {
-      setQaError('Missing Gemini API key. Add VITE_GEMINI_API_KEY in .env.local and restart.');
+    if (!geminiApiKey && !groqApiKey) {
+      setQaError('Missing AI API key. Add VITE_GEMINI_API_KEY or VITE_GROQ_API_KEY in .env and restart.');
       return;
     }
 
@@ -2394,8 +2394,6 @@ Provide response in JSON with these fields:
     setQaInput('');
 
     try {
-      const ai = new GoogleGenAI({ apiKey: geminiApiKey });
-
       // Track AI usage for admin
       onAiRequest?.();
 
@@ -2424,9 +2422,7 @@ Provide response in JSON with these fields:
 
       const chatHistory = chat.slice(-4).map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n');
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `
+      const qaPrompt = `
       You are an expert business intelligence & billing analytics assistant.
 
       CRITICAL language rules:
@@ -2444,6 +2440,11 @@ Provide response in JSON with these fields:
       - pie: name + value (+ optional weight)
       - progress: list of bars with label/value/meta
 
+      Return a single valid JSON object with fields:
+      - "language": "en" or "gu"
+      - "answer": string response
+      - "charts": optional array of chart objects
+
       Business data context (aggregates):
       ${JSON.stringify(metricsContext)}
 
@@ -2455,71 +2456,74 @@ Provide response in JSON with these fields:
 
       User question:
       ${question}
-        `,
-        config: {
-          maxOutputTokens: 2500,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              language: { type: Type.STRING, description: 'en or gu' },
-              answer: { type: Type.STRING },
-              charts: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    type: { type: Type.STRING },
-                    title: { type: Type.STRING },
-                    showWeight: { type: Type.BOOLEAN },
-                    valuePrefix: { type: Type.STRING },
-                    data: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          name: { type: Type.STRING },
-                          value: { type: Type.NUMBER },
-                          weight: { type: Type.NUMBER },
-                          dateStr: { type: Type.STRING },
-                          revenue: { type: Type.NUMBER }
-                        }
+        `;
+
+      const { data: parsed } = await generateStructuredAIJson<AIQAResult>({
+        prompt: qaPrompt,
+        geminiApiKey,
+        groqApiKey,
+        maxOutputTokens: 2500,
+        geminiSchema: {
+          type: Type.OBJECT,
+          properties: {
+            language: { type: Type.STRING, description: 'en or gu' },
+            answer: { type: Type.STRING },
+            charts: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  type: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  showWeight: { type: Type.BOOLEAN },
+                  valuePrefix: { type: Type.STRING },
+                  data: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        name: { type: Type.STRING },
+                        value: { type: Type.NUMBER },
+                        weight: { type: Type.NUMBER },
+                        dateStr: { type: Type.STRING },
+                        revenue: { type: Type.NUMBER }
                       }
-                    },
-                    bars: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          label: { type: Type.STRING },
-                          value: { type: Type.NUMBER },
-                          meta: { type: Type.STRING }
-                        }
+                    }
+                  },
+                  bars: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        label: { type: Type.STRING },
+                        value: { type: Type.NUMBER },
+                        meta: { type: Type.STRING }
                       }
                     }
                   }
                 }
               }
-            },
-            required: ['language', 'answer']
-          }
-        }
-      });
-
-      let parsed: AIQAResult = { language: 'en', answer: 'No response.' };
-      if (response.text) {
-        try {
-          parsed = JSON.parse(response.text);
-        } catch (parseErr) {
-          console.warn('Direct JSON parse failed, extracting answer & using fallback charts:', parseErr);
-          const answerMatch = response.text.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)/s);
+            }
+          },
+          required: ['language', 'answer']
+        },
+        groqSystemPrompt: 'You are an expert Indian billing analytics assistant. Answer in English or Gujarati as requested and return a valid JSON object with keys "language" ("en"|"gu"), "answer" (string), and optional "charts" (array).',
+        onPartialAnswerExtract: (rawText: string) => {
+          const answerMatch = rawText.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)/s);
           if (answerMatch && answerMatch[1]) {
-            parsed.answer = answerMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"');
-          } else {
-            parsed.answer = 'Here is the revenue breakdown based on your billing history.';
+            return {
+              language: 'en',
+              answer: answerMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'),
+              charts: [],
+            };
           }
-        }
-      }
+          return {
+            language: 'en',
+            answer: 'Here is the revenue breakdown based on your billing history.',
+            charts: [],
+          };
+        },
+      });
 
       let rawCharts = parsed.charts || [];
 
