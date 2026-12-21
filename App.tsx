@@ -747,7 +747,7 @@ const App: React.FC = () => {
     e.preventDefault();
     setLoginError('');
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (error: any) {
       console.error(error);
       setLoginError('Invalid email or password. Please try again.');
@@ -1681,6 +1681,10 @@ const compressImageToMaxDataUrl = (
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="email"
                 className="w-full p-3 border border-slate-300 rounded focus:border-red-500 focus:ring-red-500 outline-none transition"
                 placeholder="Enter your email"
                 required
@@ -1692,6 +1696,7 @@ const compressImageToMaxDataUrl = (
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
+                autoComplete="current-password"
                 className="w-full p-3 border border-slate-300 rounded focus:border-red-500 focus:ring-red-500 outline-none transition"
                 placeholder="Enter your password"
                 required
