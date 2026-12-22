@@ -2,6 +2,8 @@
     "name": "universal-billing-system",
     "private": true,
     "version": "1.0.19",
+    "androidVersion": "1.0.0",
+    "androidVersionCode": 1,
     "description": "Offline billing and invoice management system",
     "author": "Pratik",
     "type": "module",

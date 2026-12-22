@@ -1,16 +1,16 @@
 apply plugin: 'com.android.application'
 
 def pkgFile = file('../../package.json')
-def appVersionName = '1.0.14'
-def computedVersionCode = 10014
+def appVersionName = '1.0.0'
+def computedVersionCode = 1
 if (pkgFile.exists()) {
-    def versionMatcher = (pkgFile.text =~ /"version"\s*:\s*"(\d+)\.(\d+)\.(\d+)"/)
-    if (versionMatcher.find()) {
-        def major = versionMatcher.group(1) as int
-        def minor = versionMatcher.group(2) as int
-        def patch = versionMatcher.group(3) as int
-        appVersionName = "${major}.${minor}.${patch}"
-        computedVersionCode = major * 10000 + minor * 100 + patch
+    def verMatch = (pkgFile.text =~ /"androidVersion"\s*:\s*"([^"]+)"/)
+    if (verMatch.find()) {
+        appVersionName = verMatch.group(1)
+    }
+    def codeMatch = (pkgFile.text =~ /"androidVersionCode"\s*:\s*(\d+)/)
+    if (codeMatch.find()) {
+        computedVersionCode = codeMatch.group(1) as int
     }
 }
 
