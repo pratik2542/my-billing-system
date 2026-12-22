@@ -17,16 +17,21 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const version = pkg.androidVersion || '1.0.0';
 const versionCode = Number(pkg.androidVersionCode) || 1;
 
-const JAVA_HOME = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home';
-const FALLBACK_JDK = '/opt/homebrew/opt/openjdk@21';
-const resolvedJavaHome = fs.existsSync(JAVA_HOME) ? JAVA_HOME : (fs.existsSync(FALLBACK_JDK) ? FALLBACK_JDK : process.env.JAVA_HOME);
+const isWin = process.platform === 'win32';
+const JAVA_HOME = process.env.JAVA_HOME || (isWin ? '' : '/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home');
+const FALLBACK_JDK = isWin ? '' : '/opt/homebrew/opt/openjdk@21';
+const resolvedJavaHome = (JAVA_HOME && fs.existsSync(JAVA_HOME))
+  ? JAVA_HOME
+  : ((FALLBACK_JDK && fs.existsSync(FALLBACK_JDK)) ? FALLBACK_JDK : process.env.JAVA_HOME);
 
-const ANDROID_HOME = process.env.ANDROID_HOME || '/opt/homebrew/share/android-commandlinetools';
+const winSdkDefault = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk') : '';
+const ANDROID_HOME = process.env.ANDROID_HOME || (isWin ? winSdkDefault : '/opt/homebrew/share/android-commandlinetools');
 
+const pathSep = isWin ? ';' : ':';
 const env = {
   ...process.env,
-  ...(resolvedJavaHome ? { JAVA_HOME: resolvedJavaHome, PATH: `${resolvedJavaHome}/bin:${process.env.PATH}` } : {}),
-  ...(fs.existsSync(ANDROID_HOME) ? { ANDROID_HOME, ANDROID_SDK_ROOT: ANDROID_HOME } : {}),
+  ...(resolvedJavaHome ? { JAVA_HOME: resolvedJavaHome, PATH: `${path.join(resolvedJavaHome, 'bin')}${pathSep}${process.env.PATH}` } : {}),
+  ...(ANDROID_HOME && fs.existsSync(ANDROID_HOME) ? { ANDROID_HOME, ANDROID_SDK_ROOT: ANDROID_HOME } : {}),
 };
 
 function run(cmd, cwd = ROOT) {
@@ -42,9 +47,10 @@ function formatBytes(bytes) {
 (function main() {
   console.log(`\n📱 Building Play Store Bundle (AAB) v${version} (versionCode ${versionCode})...`);
 
-  // Ensure android/local.properties points to SDK if present
-  if (fs.existsSync(ANDROID_HOME)) {
-    fs.writeFileSync(path.join(ROOT, 'android', 'local.properties'), `sdk.dir=${ANDROID_HOME}\n`);
+  // Ensure android/local.properties points to SDK if present (use forward slashes for Gradle on Windows)
+  if (ANDROID_HOME && fs.existsSync(ANDROID_HOME)) {
+    const gradleSdkDir = ANDROID_HOME.replace(/\\/g, '/');
+    fs.writeFileSync(path.join(ROOT, 'android', 'local.properties'), `sdk.dir=${gradleSdkDir}\n`);
   }
 
   // Remove any leftover public/downloads APK files
