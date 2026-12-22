@@ -27,6 +27,7 @@ import { InvoiceImportModal } from './InvoiceImportModal';
 import { InvoiceAuditTrailModal } from './InvoiceAuditTrailModal';
 import { IS_ELECTRON, previewPdf } from '../electron-api';
 import { printInvoiceElement } from '../printHelper';
+import { usePinchAndPan } from '../usePinchAndPan';
 
 interface InvoiceHistoryProps {
   invoices: Invoice[];
@@ -86,9 +87,28 @@ export const InvoiceHistory: React.FC<InvoiceHistoryProps> = ({
 
   const resetPage = useCallback(() => setCurrentPage(1), []);
 
-  // Scale for modal view
+  // Scale + finger pinch/pan for modal view
   const [scale, setScale] = useState(1);
   const modalContainerRef = useRef<HTMLDivElement>(null);
+  const {
+    effectiveScale,
+    pan,
+    isInteracting,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    touchActionStyle,
+    gestureHandlers,
+  } = usePinchAndPan({
+    baseScale: scale,
+    allowPageScrollWhenUnzoomed: true,
+  });
+
+  useEffect(() => {
+    if (viewingInvoice) {
+      resetZoom();
+    }
+  }, [viewingInvoice, resetZoom]);
 
   // Auto-scroll when expandedId changes
   useEffect(() => {
@@ -977,10 +997,44 @@ export const InvoiceHistory: React.FC<InvoiceHistoryProps> = ({
               </div>
 
               {/* Preview Area */}
-              <div ref={modalContainerRef} className="flex-1 overflow-auto p-4 md:p-8 flex justify-center bg-slate-500/10 relative">
+              <div
+                ref={modalContainerRef}
+                {...gestureHandlers}
+                style={{ touchAction: touchActionStyle }}
+                className="flex-1 overflow-auto p-4 md:p-8 flex justify-center bg-slate-500/10 relative select-none"
+              >
+                {/* Zoom Controls */}
+                <div className="absolute top-3 right-3 z-20 no-print">
+                  <div className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-md px-1.5 py-1">
+                    <button
+                      type="button"
+                      onClick={zoomIn}
+                      className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded text-lg font-bold leading-none cursor-pointer"
+                      title="Zoom In"
+                    >+</button>
+                    <span className="text-[11px] font-mono text-slate-600 w-10 text-center">
+                      {Math.round(effectiveScale * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={zoomOut}
+                      className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded text-lg font-bold leading-none cursor-pointer"
+                      title="Zoom Out"
+                    >−</button>
+                    <button
+                      type="button"
+                      onClick={resetZoom}
+                      className="w-7 h-7 flex items-center justify-center text-slate-500 hover:bg-slate-100 rounded text-xs font-medium cursor-pointer border-l border-slate-200 ml-0.5 pl-1"
+                      title="Reset Zoom & Position"
+                    >↺</button>
+                  </div>
+                </div>
                 <div
-                  className="print-container origin-top shadow-xl transition-transform duration-200 ease-out bg-white"
-                  style={{ transform: `scale(${scale})`, marginBottom: `${Math.max(0, scale * 300)}px` }}
+                  className={`print-container origin-top shadow-xl bg-white cursor-grab active:cursor-grabbing ${isInteracting ? '' : 'transition-transform duration-200 ease-out'}`}
+                  style={{
+                    transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${effectiveScale})`,
+                    marginBottom: `${Math.max(0, effectiveScale * 300)}px`
+                  }}
                 >
                   <InvoiceTemplate
                     id="history-view"

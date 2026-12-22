@@ -4,6 +4,7 @@ import { InvoiceTemplate, formatBillNum, formatBillQty } from './InvoiceTemplate
 import { Product, Customer, InvoiceItem, BusinessSettings, Invoice, PaymentMode, PaymentEntry, TaxType } from '../types';
 import { IS_ELECTRON, previewPdf } from '../electron-api';
 import { printInvoiceElement } from '../printHelper';
+import { usePinchAndPan } from '../usePinchAndPan';
 
 interface InvoiceGeneratorProps {
   products: Product[];
@@ -290,10 +291,48 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
     }
   }, [selectedProductID, allProductOptions, settings.customUnits]);
 
-  // Scaling logic for responsiveness
+  // Responsive layout mode:
+  // - 'phone': <640px (Edit/Preview toggle tabs)
+  // - 'stacked': >=640px portrait (e.g. Galaxy Tab S10 Ultra portrait, iPad portrait) or <1280px narrow windows (Up/Down stacked)
+  // - 'split': >=1280px landscape (Side-by-side form + live preview)
+  const [layoutMode, setLayoutMode] = useState<'phone' | 'stacked' | 'split'>(() => {
+    if (typeof window === 'undefined') return 'split';
+    if (window.innerWidth < 640) return 'phone';
+    if (window.innerHeight > window.innerWidth || window.innerWidth < 1280) return 'stacked';
+    return 'split';
+  });
+
+  useEffect(() => {
+    const updateLayout = () => {
+      if (window.innerWidth < 640) {
+        setLayoutMode('phone');
+      } else if (window.innerHeight > window.innerWidth || window.innerWidth < 1280) {
+        setLayoutMode('stacked');
+      } else {
+        setLayoutMode('split');
+      }
+    };
+    updateLayout();
+    window.addEventListener('resize', updateLayout);
+    return () => window.removeEventListener('resize', updateLayout);
+  }, []);
+
+  // Scaling + finger pinch/pan logic for preview responsiveness
   const [scale, setScale] = useState(1);
-  const [zoomOffset, setZoomOffset] = useState(0);
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const {
+    effectiveScale,
+    pan,
+    isInteracting,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    touchActionStyle,
+    gestureHandlers,
+  } = usePinchAndPan({
+    baseScale: scale,
+    allowPageScrollWhenUnzoomed: layoutMode === 'stacked',
+  });
 
   useEffect(() => {
     const calculateScale = () => {
@@ -304,19 +343,30 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
         const a4Height = 1123; // A4 height in pixels
         const padding = 32;
 
-        // Calculate scale based on both width and height to ensure it fits
         const scaleByWidth = (containerWidth - padding) / a4Width;
-        const scaleByHeight = (containerHeight - padding) / a4Height;
-        const newScale = Math.min(scaleByWidth, scaleByHeight, 0.8); // Max 0.8 for better fit
-
-        setScale(Math.max(newScale, 0.3));
+        if (layoutMode === 'stacked') {
+          setScale(Math.max(Math.min(scaleByWidth, 0.95), 0.35));
+        } else {
+          const scaleByHeight = (containerHeight - padding) / a4Height;
+          const newScale = Math.min(scaleByWidth, scaleByHeight, 0.85);
+          setScale(Math.max(newScale, 0.3));
+        }
       }
     };
 
     calculateScale();
+    const el = previewContainerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(calculateScale);
+      observer.observe(el);
+    }
     window.addEventListener('resize', calculateScale);
-    return () => window.removeEventListener('resize', calculateScale);
-  }, [showPreviewMobile]);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', calculateScale);
+    };
+  }, [showPreviewMobile, layoutMode]);
 
   // Calculations (rounded to 2 decimal places max)
   const subtotal = Math.round(items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0) * 100) / 100;
@@ -692,8 +742,20 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
 
 
 
+  const isPhoneLayout = layoutMode === 'phone';
+  const isStackedLayout = layoutMode === 'stacked';
+  const isSplitLayout = layoutMode === 'split';
+
   return (
-    <div className="flex flex-col lg:flex-row h-full gap-4 lg:gap-4 relative overflow-hidden">
+    <div
+      className={`flex h-full gap-4 relative ${
+        isSplitLayout
+          ? 'flex-row overflow-hidden'
+          : isStackedLayout
+            ? 'flex-col overflow-y-auto pr-1'
+            : 'flex-col overflow-hidden'
+      }`}
+    >
 
       {/* Floating Save Done Toast Notification */}
       {saveSuccessToast && (
@@ -703,24 +765,35 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
         </div>
       )}
 
-      {/* Mobile Toggle Tabs */}
-      <div className="lg:hidden flex mb-2 bg-slate-200 p-1 rounded-lg">
-        <button
-          onClick={() => setShowPreviewMobile(false)}
-          className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${!showPreviewMobile ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
-        >
-          Edit Details
-        </button>
-        <button
-          onClick={() => setShowPreviewMobile(true)}
-          className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${showPreviewMobile ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
-        >
-          Preview Bill
-        </button>
-      </div>
+      {/* Mobile Toggle Tabs (Phones < 640px only) */}
+      {isPhoneLayout && (
+        <div className="flex mb-1 bg-slate-200 p-1 rounded-lg shrink-0">
+          <button
+            onClick={() => setShowPreviewMobile(false)}
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${!showPreviewMobile ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
+          >
+            Edit Details
+          </button>
+          <button
+            onClick={() => setShowPreviewMobile(true)}
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${showPreviewMobile ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
+          >
+            Preview Bill
+          </button>
+        </div>
+      )}
 
-      {/* LEFT: Controls */}
-      <div ref={formScrollRef} className={`w-full lg:w-2/5 h-full bg-white p-4 lg:p-6 rounded-lg shadow-md border border-slate-200 overflow-y-auto no-print ${showPreviewMobile ? 'hidden lg:block' : 'block'}`}>
+      {/* LEFT / TOP: Controls */}
+      <div
+        ref={formScrollRef}
+        className={`w-full bg-white p-4 sm:p-5 xl:p-6 rounded-lg shadow-md border border-slate-200 no-print ${
+          isSplitLayout
+            ? 'w-[450px] 2xl:w-[500px] shrink-0 h-full overflow-y-auto block'
+            : isStackedLayout
+              ? 'shrink-0 block'
+              : `flex-1 overflow-y-auto ${showPreviewMobile ? 'hidden' : 'block'}`
+        }`}
+      >
 
         {/* Editing Banner */}
         {editingInvoice && (
@@ -779,25 +852,38 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
           </div>
         )}
 
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-center mb-4 gap-2">
           <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <Printer className="w-5 h-5 text-red-600" />
             Bill Details
           </h2>
-          <button
-            onClick={() => {
-              if (items.length > 0 && !isSaved) {
-                setShowNewBillConfirm(true);
-              } else {
-                if (onClearEditingInvoice) onClearEditingInvoice();
-                resetForm();
-              }
-            }}
-            className="text-xs font-bold text-indigo-700 hover:text-indigo-800 flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors shadow-xs cursor-pointer"
-          >
-            <FilePlus className="w-3.5 h-3.5 text-indigo-600" />
-            + New Bill
-          </button>
+          <div className="flex items-center gap-2">
+            {isStackedLayout && (
+              <button
+                type="button"
+                onClick={() => previewContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="text-xs font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                title="Jump down to live bill preview"
+              >
+                <Eye className="w-3.5 h-3.5 text-slate-600" />
+                Preview ↓
+              </button>
+            )}
+            <button
+              onClick={() => {
+                if (items.length > 0 && !isSaved) {
+                  setShowNewBillConfirm(true);
+                } else {
+                  if (onClearEditingInvoice) onClearEditingInvoice();
+                  resetForm();
+                }
+              }}
+              className="text-xs font-bold text-indigo-700 hover:text-indigo-800 flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors shadow-xs cursor-pointer"
+            >
+              <FilePlus className="w-3.5 h-3.5 text-indigo-600" />
+              + New Bill
+            </button>
+          </div>
         </div>
 
         {/* Editing Alert Banner */}
@@ -872,32 +958,32 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
         )}
 
         {/* Header Details */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-[96px_1fr_1fr] gap-2.5 sm:gap-3 mb-4">
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              {editingInvoice ? 'Bill No (Locked)' : 'Bill No (Auto)'}
+            <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">
+              {editingInvoice ? 'Bill No' : 'Bill No (Auto)'}
             </label>
             <input
               type="text"
               value={billNo}
               readOnly
-              className="w-full p-2 border border-slate-200 bg-slate-100 text-slate-500 rounded outline-none text-sm cursor-not-allowed font-semibold"
+              className="w-full p-2.5 border border-slate-200 bg-slate-100 text-slate-600 rounded-lg outline-none text-sm cursor-not-allowed font-bold"
               title={editingInvoice ? 'Cannot change bill number when editing' : 'Auto-generated bill number'}
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Date</label>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Date</label>
             <input
               type="text"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               disabled={isSaved}
-              className="w-full p-2 border border-slate-300 rounded focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500 font-medium"
+              className="w-full p-2.5 border border-slate-300 rounded-lg focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500 font-medium"
               placeholder="DD/MM/YYYY"
             />
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billed By / Staff</label>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">Billed By / Staff</label>
             {businessMembers && businessMembers.length > 1 ? (
               <div className="relative">
                 <input
@@ -1118,7 +1204,7 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
               </div>
 
               {/* Secondary Column (Packing / Custom) + Rate, Unit, Qty & Add Button */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_92px_minmax(118px,1.25fr)] gap-2 items-end">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1 truncate">
                     {packingLabel}
@@ -2055,33 +2141,62 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
         </div>
       </div>
 
-      {/* RIGHT: Live Preview (Scaled) */}
+      {/* RIGHT / BOTTOM: Live Preview (Scaled + Pinch-to-Zoom & Finger Slide) */}
       <div
         ref={previewContainerRef}
-        className={`w-full lg:w-3/5 h-full bg-slate-500/10 lg:bg-slate-200 overflow-hidden flex justify-center items-center p-4 rounded-lg relative ${!showPreviewMobile ? 'hidden lg:flex' : 'flex'}`}
+        {...gestureHandlers}
+        style={{ touchAction: touchActionStyle }}
+        className={`w-full bg-slate-200/80 overflow-hidden flex justify-center items-center p-4 rounded-lg relative select-none ${
+          isSplitLayout
+            ? 'flex-1 h-full flex'
+            : isStackedLayout
+              ? 'min-h-[560px] sm:min-h-[680px] shrink-0 flex'
+              : `flex-1 ${!showPreviewMobile ? 'hidden' : 'flex'}`
+        }`}
       >
+        {/* Top-left Jump to Form (Stacked Portrait) + Gesture Hint */}
+        {isStackedLayout && (
+          <button
+            type="button"
+            onClick={() => formScrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="absolute top-3 left-3 z-10 bg-white/90 hover:bg-white text-slate-700 border border-slate-200 rounded-lg shadow-md px-2.5 py-1.5 text-xs font-bold no-print cursor-pointer"
+            title="Scroll back up to edit bill"
+          >
+            ↑ Edit Bill
+          </button>
+        )}
+
         {/* Zoom Controls */}
         <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg shadow-md px-1.5 py-1 no-print">
           <button
-            onClick={() => setZoomOffset(prev => Math.min(prev + 0.05, 0.6))}
+            type="button"
+            onClick={zoomIn}
             className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded text-lg font-bold leading-none cursor-pointer"
-            title="Zoom In"
+            title="Zoom In (or pinch out with two fingers)"
           >+</button>
-          <span className="text-[11px] font-mono text-slate-500 w-10 text-center">
-            {Math.round((scale + zoomOffset) * 100)}%
+          <span className="text-[11px] font-mono text-slate-600 w-10 text-center">
+            {Math.round(effectiveScale * 100)}%
           </span>
           <button
-            onClick={() => setZoomOffset(prev => Math.max(prev - 0.05, -0.4))}
+            type="button"
+            onClick={zoomOut}
             className="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded text-lg font-bold leading-none cursor-pointer"
-            title="Zoom Out"
+            title="Zoom Out (or pinch in with two fingers)"
           >−</button>
           <button
-            onClick={() => setZoomOffset(0)}
+            type="button"
+            onClick={resetZoom}
             className="w-7 h-7 flex items-center justify-center text-slate-500 hover:bg-slate-100 rounded text-xs font-medium cursor-pointer border-l border-slate-200 ml-0.5 pl-1"
-            title="Reset Zoom"
+            title="Reset Zoom & Position"
           >↺</button>
         </div>
-        <div className="print-container origin-center transition-transform duration-200 ease-out" style={{ transform: `scale(${Math.max(0.3, Math.min(1.4, scale + zoomOffset))})` }}>
+
+        <div
+          className={`print-container origin-center ${isInteracting ? '' : 'transition-transform duration-200 ease-out'} cursor-grab active:cursor-grabbing`}
+          style={{
+            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${effectiveScale})`,
+          }}
+        >
           <InvoiceTemplate
             id="invoice-capture"
             billNo={billNo}
