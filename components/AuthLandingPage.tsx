@@ -17,6 +17,7 @@ import {
   MapPin,
   ArrowRight,
   AlertCircle,
+  X,
 } from 'lucide-react';
 
 interface AuthLandingPageProps {
@@ -47,6 +48,7 @@ export const AuthLandingPage: React.FC<AuthLandingPageProps> = ({
   onLogin,
 }) => {
   const [authTab, setAuthTab] = useState<'login' | 'contact'>('login');
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Inquiry Form State
@@ -506,8 +508,63 @@ export const AuthLandingPage: React.FC<AuthLandingPageProps> = ({
               <span>Contact Admin</span>
             </button>
           </div>
+
+          <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+            <span>&copy; {new Date().getFullYear()} Universal Billing System</span>
+            <button
+              type="button"
+              onClick={() => setShowPrivacyModal(true)}
+              className="font-semibold text-indigo-600 hover:underline cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+          </div>
         </div>
       </div>
+
+      {showPrivacyModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <h3 className="font-bold text-slate-900 text-base">Privacy Policy</h3>
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(false)}
+                className="p-1 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto text-xs text-slate-600 space-y-3 leading-relaxed">
+              <p>
+                <strong>Universal Billing System</strong> collects your account email and name for authentication, and
+                stores the business, product, customer, invoice, and payment data you enter in Google Firebase (encrypted
+                in transit via HTTPS/TLS).
+              </p>
+              <p>
+                We do <strong>not</strong> sell, rent, or share your personal or business data with advertisers or
+                unrelated third parties. Data is used strictly to provide billing, invoicing, UPI QR generation,
+                analytics, and multi-device sync.
+              </p>
+              <p>
+                You can delete records inside the app or request full account and data deletion at{' '}
+                <strong className="text-slate-800">{ADMIN_CONTACT_EMAIL}</strong>.
+              </p>
+              <p className="pt-1">
+                Full policy:{' '}
+                <a
+                  href="https://my-billing-system.vercel.app/privacy.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 font-semibold underline"
+                >
+                  https://my-billing-system.vercel.app/privacy.html
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
