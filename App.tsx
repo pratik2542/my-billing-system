@@ -45,7 +45,9 @@ import { PaymentTrackerModal } from './components/PaymentTrackerModal';
 import { PaymentManagement } from './components/PaymentManagement';
 import { AdminPortal, parseDeviceInfo } from './components/AdminPortal';
 import { AuthLandingPage } from './components/AuthLandingPage';
+import { LaunchSplashAnimation, type LaunchSplashPhase } from './components/LaunchSplashAnimation';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Capacitor } from '@capacitor/core';
 import { formatBillNum } from './components/InvoiceTemplate';
 import {
   Product,
@@ -125,6 +127,12 @@ const isPlaceholderSetting = (s: BusinessSettings | null | undefined): boolean =
 };
 
 const App: React.FC = () => {
+  const [launchSplashPhase, setLaunchSplashPhase] = useState<LaunchSplashPhase>(() => {
+    if (typeof window === 'undefined') return 'done';
+    const forcePreview = new URLSearchParams(window.location.search).get('splash') === '1';
+    return Capacitor.isNativePlatform() || forcePreview ? 'entering' : 'done';
+  });
+
   // --- Auth State ---
   const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -1656,26 +1664,12 @@ const compressImageToMaxDataUrl = (
 
 
 
-  // --- Render Auth Loading ---
-  if (isAuthLoading) {
+  // --- Render Auth Loading / Login / Main App ---
+  if (isAuthLoading && launchSplashPhase === 'done') {
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center">
         <Loader2 className="animate-spin text-slate-400 w-8 h-8" />
       </div>
-    );
-  }
-
-  // --- Render Login ---
-  if (!user) {
-    return (
-      <AuthLandingPage
-        email={email}
-        setEmail={setEmail}
-        password={password}
-        setPassword={setPassword}
-        loginError={loginError}
-        onLogin={handleLogin}
-      />
     );
   }
 
@@ -1700,8 +1694,16 @@ const compressImageToMaxDataUrl = (
 
   const analyticsMenuTitle = hasAiAnalyticsPermission ? 'AI Analytics' : 'Analytics';
 
-  // --- Render Main App ---
-  return (
+  const appContent = isAuthLoading ? null : !user ? (
+    <AuthLandingPage
+      email={email}
+      setEmail={setEmail}
+      password={password}
+      setPassword={setPassword}
+      loginError={loginError}
+      onLogin={handleLogin}
+    />
+  ) : (
     <div className="flex h-screen bg-slate-100 text-slate-900 font-sans overflow-hidden">
 
       {/* Sidebar - Hidden when printing */}
@@ -3919,6 +3921,30 @@ const compressImageToMaxDataUrl = (
       )}
 
     </div>
+  );
+
+  return (
+    <>
+      {launchSplashPhase !== 'done' && (
+        <LaunchSplashAnimation
+          isReady={!isAuthLoading}
+          onPhaseChange={setLaunchSplashPhase}
+        />
+      )}
+      {appContent && (
+        <div
+          className={
+            launchSplashPhase === 'entering'
+              ? 'opacity-0 pointer-events-none fixed inset-0 overflow-hidden'
+              : launchSplashPhase === 'revealing'
+              ? 'relative z-[9995] min-h-screen w-full ubs-portal-reveal'
+              : 'contents'
+          }
+        >
+          {appContent}
+        </div>
+      )}
+    </>
   );
 };
 

@@ -154,6 +154,206 @@
       overflow: hidden !important;
     }
 
+    /* ── Android Branded Launch & Circular Iris Portal Transition ─────────── */
+    .ubs-ledger-grid {
+      background-image:
+        linear-gradient(to right, rgba(2, 132, 199, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(circle at 50% 44%, black 18%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 44%, black 18%, transparent 72%);
+    }
+
+    @keyframes ubsFadeGrid {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .ubs-fade-grid {
+      animation: ubsFadeGrid 0.8s ease-out 0.1s forwards;
+    }
+
+    @keyframes ubsAuraBreathe {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.7; }
+      50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+    }
+    .ubs-aura-breathe {
+      animation: ubsAuraBreathe 2.6s ease-in-out infinite;
+    }
+
+    @keyframes ubsLogoSpring {
+      0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+      55% { opacity: 1; transform: scale(1.03) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .ubs-logo-spring {
+      animation: ubsLogoSpring 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes ubsLogoSheen {
+      0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+      25% { opacity: 0.85; }
+      100% { transform: translateX(160%) skewX(-24deg); opacity: 0; }
+    }
+    .ubs-logo-sheen {
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(224, 242, 254, 0.65) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: ubsLogoSheen 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.32s forwards;
+      opacity: 0;
+    }
+
+    @keyframes ubsOrbitDraw {
+      0% { stroke-dashoffset: 620; opacity: 0; }
+      20% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    .ubs-orbit-draw {
+      stroke-dasharray: 620;
+      stroke-dashoffset: 620;
+      animation: ubsOrbitDraw 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+    }
+    .ubs-orbit-draw-delayed {
+      stroke-dasharray: 540;
+      stroke-dashoffset: 540;
+      animation: ubsOrbitDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+    }
+
+    @keyframes ubsSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .ubs-ring-spin-slow {
+      animation: ubsSpinSlow 24s linear infinite;
+    }
+
+    @keyframes ubsFloatChip {
+      0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      30% { opacity: 1; transform: translateY(0) scale(1); }
+      65% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ubs-float-chip-1 {
+      opacity: 0;
+      animation: ubsFloatChip 2.2s ease-in-out 0.3s forwards;
+    }
+    .ubs-float-chip-2 {
+      opacity: 0;
+      animation: ubsFloatChip 2.2s ease-in-out 0.45s forwards;
+    }
+
+    @keyframes ubsTaglineRise {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .ubs-tagline-rise {
+      opacity: 0;
+      animation: ubsTaglineRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+    }
+
+    @keyframes ubsProgressBeam {
+      0% { transform: scaleX(0.08); }
+      60% { transform: scaleX(0.76); }
+      100% { transform: scaleX(1); }
+    }
+    .ubs-progress-beam {
+      transform: scaleX(0.08);
+      animation: ubsProgressBeam 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+
+    @keyframes ubsLogoLaunchPop {
+      0% { transform: scale(1); opacity: 1; }
+      30% { transform: scale(0.93); opacity: 1; }
+      100% { transform: scale(1.16); opacity: 0; }
+    }
+    .ubs-logo-launch-pop {
+      animation: ubsLogoLaunchPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes ubsSplashBackdropExit {
+      0% { opacity: 1; }
+      100% { opacity: 0.92; }
+    }
+    .ubs-splash-backdrop-exit {
+      animation: ubsSplashBackdropExit 0.68s ease-out forwards;
+    }
+
+    /* Circular iris portal revealing the real app outward from the center of the globe */
+    @keyframes ubsPortalReveal {
+      0% {
+        clip-path: circle(0% at 50% 44%);
+        transform: scale(1.03);
+      }
+      100% {
+        clip-path: circle(155% at 50% 44%);
+        transform: scale(1);
+      }
+    }
+    .ubs-portal-reveal {
+      animation: ubsPortalReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: clip-path, transform;
+    }
+
+    /* Glowing cyan/royal-blue shockwave ring riding the portal perimeter */
+    @keyframes ubsPortalRing {
+      0% {
+        transform: translate(-50%, -50%) scale(0.08);
+        opacity: 0.95;
+        border-width: 6px;
+      }
+      65% {
+        opacity: 0.65;
+        border-width: 3px;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+        border-width: 1px;
+      }
+    }
+    .ubs-portal-ring {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      width: 100vmax;
+      height: 100vmax;
+      border-radius: 9999px;
+      border-style: solid;
+      border-color: rgba(14, 165, 233, 0.85);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.65), inset 0 0 24px rgba(6, 40, 99, 0.35);
+      animation: ubsPortalRing 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ubs-fade-grid,
+      .ubs-aura-breathe,
+      .ubs-logo-spring,
+      .ubs-logo-sheen,
+      .ubs-orbit-draw,
+      .ubs-orbit-draw-delayed,
+      .ubs-ring-spin-slow,
+      .ubs-float-chip-1,
+      .ubs-float-chip-2,
+      .ubs-tagline-rise,
+      .ubs-progress-beam,
+      .ubs-logo-launch-pop,
+      .ubs-portal-ring {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      @keyframes ubsReducedPortal {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      .ubs-portal-reveal {
+        clip-path: none !important;
+        animation: ubsReducedPortal 0.25s ease-out forwards !important;
+      }
+    }
+
 
 
 
