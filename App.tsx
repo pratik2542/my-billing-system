@@ -44,6 +44,7 @@ import { ProductAnalysisModal } from './components/ProductAnalysisModal';
 import { PaymentTrackerModal } from './components/PaymentTrackerModal';
 import { PaymentManagement } from './components/PaymentManagement';
 import { AdminPortal, parseDeviceInfo } from './components/AdminPortal';
+import { AuthLandingPage } from './components/AuthLandingPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { formatBillNum } from './components/InvoiceTemplate';
 import {
@@ -1667,52 +1668,14 @@ const compressImageToMaxDataUrl = (
   // --- Render Login ---
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md border-t-4 border-red-600">
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold font-serif">B</div>
-            <h1 className="text-2xl font-bold text-slate-800">Billing System</h1>
-            <p className="text-slate-500">Sign in to manage invoices</p>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                autoComplete="email"
-                className="w-full p-3 border border-slate-300 rounded focus:border-red-500 focus:ring-red-500 outline-none transition"
-                placeholder="Enter your email"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="w-full p-3 border border-slate-300 rounded focus:border-red-500 focus:ring-red-500 outline-none transition"
-                placeholder="Enter your password"
-                required
-              />
-            </div>
-            {loginError && <p className="text-red-500 text-sm text-center">{loginError}</p>}
-            <button type="submit" className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded transition shadow-md">
-              Access System
-            </button>
-
-            <div className="bg-slate-50 p-3 rounded text-xs text-slate-500 text-center mt-2">
-              <p>Each user account has its own isolated environment for business settings, products, and invoices.</p>
-            </div>
-          </form>
-        </div>
-      </div>
+      <AuthLandingPage
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        loginError={loginError}
+        onLogin={handleLogin}
+      />
     );
   }
 

@@ -7,7 +7,7 @@ function devAiProxyPlugin(env: Record<string, string>): Plugin {
     name: 'dev-ai-proxy',
     configureServer(server) {
       // Populate server-side env vars locally during `vite dev` only (never exposed to browser bundle)
-      for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'VITE_GEMINI_API_KEY', 'VITE_GROQ_API_KEY', 'VITE_FIREBASE_API_KEY']) {
+      for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'VITE_GEMINI_API_KEY', 'VITE_GROQ_API_KEY', 'VITE_FIREBASE_API_KEY', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'CONTACT_EMAIL_TO']) {
         if (env[key] && !process.env[key]) {
           process.env[key] = env[key];
         }
@@ -15,6 +15,14 @@ function devAiProxyPlugin(env: Record<string, string>): Plugin {
       server.middlewares.use('/api/ai', async (req, res, next) => {
         try {
           const mod = await server.ssrLoadModule('/api/ai.ts');
+          await mod.default(req, res);
+        } catch (err) {
+          next(err);
+        }
+      });
+      server.middlewares.use('/api/contact', async (req, res, next) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/contact.ts');
           await mod.default(req, res);
         } catch (err) {
           next(err);
