@@ -79,6 +79,7 @@ import {
   DEMO_ACCOUNT_EMAIL,
   DEMO_ACCOUNT_PASSWORD,
   DEMO_SESSION_DURATION_MS,
+  DEFAULT_DEMO_SETTINGS,
   isDemoAccountEmail
 } from './constants';
 
@@ -788,7 +789,7 @@ const App: React.FC = () => {
       prodSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
       custSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
       await Promise.all(deletions);
-      await setDoc(getSettingsRef(), sanitizeForFirestore({ ...DEFAULT_BUSINESS_SETTINGS, nextInvoiceNumber: 1 }));
+      await setDoc(getSettingsRef(), sanitizeForFirestore({ ...DEFAULT_DEMO_SETTINGS, nextInvoiceNumber: 1 }));
     } catch (err) {
       console.warn('Error clearing demo data:', err);
     }

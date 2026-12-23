@@ -259,6 +259,30 @@ export const DEMO_ACCOUNT_EMAIL = 'demo@xlogik.net';
 export const DEMO_ACCOUNT_PASSWORD = 'DemoUser@123';
 export const DEMO_SESSION_DURATION_MS = 10 * 60 * 1000; // 10 minutes
 
+export const DEFAULT_DEMO_SETTINGS: BusinessSettings = {
+  ...DEFAULT_BUSINESS_SETTINGS,
+  name: 'NORTHSTAR TRADING CO.',
+  subName: 'WHOLESALE & GLOBAL SUPPLIES',
+  address: '742 MAPLEWOOD AVE, SUITE 4B, AUSTIN, TX 78701, USA',
+  mobile: '+1 (512) 555-0194',
+  logoInitial: 'N',
+  logoUrl: './icon.png',
+  logoWidth: 88,
+  themeColor: '#1e40af',
+  nextInvoiceNumber: 1,
+  enableGst: true,
+  gstin: '27DEMOX1234F1Z5',
+  defaultGstRate: 18,
+  defaultTaxType: 'cgst_sgst',
+  bankName: 'GLOBAL COMMERCE BANK',
+  bankAccountNumber: '00489210004582',
+  bankIfsc: 'GCBK0001042',
+  bankBranch: 'AUSTIN MAIN BRANCH',
+  upiId: 'demo@okaxis',
+  showUpiQr: true,
+  signatureName: 'Northstar Trading Co.',
+};
+
 export function isDemoAccountEmail(email?: string | null): boolean {
   return (email || '').trim().toLowerCase() === DEMO_ACCOUNT_EMAIL;
 }
