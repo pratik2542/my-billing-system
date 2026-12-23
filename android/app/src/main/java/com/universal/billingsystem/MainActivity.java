@@ -17,6 +17,7 @@ import android.view.View;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
 
@@ -62,6 +63,13 @@ public class MainActivity extends BridgeActivity {
         }
         WebView webView = getBridge().getWebView();
         if (webView != null) {
+            // Disable browser-style page zoom so the app feels native (bill preview uses its own custom pinch-zoom)
+            WebSettings webSettings = webView.getSettings();
+            webSettings.setSupportZoom(false);
+            webSettings.setBuiltInZoomControls(false);
+            webSettings.setDisplayZoomControls(false);
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
             webView.addJavascriptInterface(new AndroidNativeBridge(webView), "AndroidNativeBridge");
             webView.setDownloadListener(new DownloadListener() {
                 @Override
