@@ -65,6 +65,6 @@
     "overrides":  {
                       "tar":  "^7.5.22"
                   },
-    "androidVersion":  "1.0.4",
-    "androidVersionCode":  5
+    "androidVersion":  "1.0.5",
+    "androidVersionCode":  6
 }

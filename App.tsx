@@ -1721,15 +1721,6 @@ const compressImageToMaxDataUrl = (
 
 
 
-  // --- Render Auth Loading / Login / Main App ---
-  if (isAuthLoading && launchSplashPhase === 'done') {
-    return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-        <Loader2 className="animate-spin text-slate-400 w-8 h-8" />
-      </div>
-    );
-  }
-
   const isDemoUser = isDemoAccountEmail(user?.email);
   if (typeof window !== 'undefined') {
     (window as any).__IS_DEMO_USER__ = isDemoUser;
@@ -1802,6 +1793,15 @@ const compressImageToMaxDataUrl = (
     const timerId = window.setInterval(updateTimer, 1000);
     return () => window.clearInterval(timerId);
   }, [user, isDemoUser]);
+
+  // --- Render Auth Loading / Login / Main App ---
+  if (isAuthLoading && launchSplashPhase === 'done') {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+        <Loader2 className="animate-spin text-slate-400 w-8 h-8" />
+      </div>
+    );
+  }
 
   // Check user permissions for Analytics & AI features
   const hasAiAnalyticsPermission = !isDemoUser && ((userProfile?.role === 'admin' || isMainAdminUser(user))
