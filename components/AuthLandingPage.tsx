@@ -29,12 +29,12 @@ interface AuthLandingPageProps {
   onLogin: (e: React.FormEvent) => Promise<void> | void;
 }
 
-const ADMIN_CONTACT_EMAIL = 'pratikmak2542@gmail.com';
+const ADMIN_CONTACT_EMAIL = 'billing@xlogik.net';
 
 function getContactEndpointUrl(): string {
   const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
   if (Capacitor.isNativePlatform()) {
-    return `${configuredBase || 'https://my-billing-system.vercel.app'}/api/contact`;
+    return `${configuredBase || 'https://billing.xlogik.net'}/api/contact`;
   }
   return '/api/contact';
 }
@@ -553,12 +553,12 @@ export const AuthLandingPage: React.FC<AuthLandingPageProps> = ({
               <p className="pt-1">
                 Full policy:{' '}
                 <a
-                  href="https://my-billing-system.vercel.app/privacy.html"
+                  href="https://billing.xlogik.net/privacy.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-600 font-semibold underline"
                 >
-                  https://my-billing-system.vercel.app/privacy.html
+                  https://billing.xlogik.net/privacy.html
                 </a>
               </p>
             </div>

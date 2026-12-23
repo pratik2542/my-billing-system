@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://billing.xlogik.net/sitemap.xml

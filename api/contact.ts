@@ -169,7 +169,7 @@ export default async function handler(req: any, res: any) {
   } catch (err: any) {
     console.error('[api/contact] Error:', err);
     sendJson(res, 500, {
-      error: 'Unable to send inquiry right now. You can email pratikmak2542@gmail.com directly below.',
+      error: 'Unable to send inquiry right now. You can email billing@xlogik.net directly below.',
       fallbackAvailable: true,
     });
   }
