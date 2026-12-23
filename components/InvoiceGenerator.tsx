@@ -19,6 +19,7 @@ interface InvoiceGeneratorProps {
   onUnsavedChanges?: (hasChanges: boolean) => void;
   editingInvoice?: Invoice | null;
   onClearEditingInvoice?: () => void;
+  isDemoUser?: boolean;
 }
 
 export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
@@ -33,7 +34,8 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
   onSaveInvoice,
   onUnsavedChanges,
   editingInvoice,
-  onClearEditingInvoice
+  onClearEditingInvoice,
+  isDemoUser = false
 }) => {
   // Initialize billNo from settings
   const [billNo, setBillNo] = useState<string>(settings.nextInvoiceNumber.toString());
@@ -835,10 +837,12 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="w-full py-2 px-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                disabled={isDemoUser}
+                title={isDemoUser ? "Print / Save PDF is disabled in Demo Mode" : "Print Bill"}
+                className="w-full py-2 px-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
               >
                 <Printer size={15} />
-                <span>Print Bill</span>
+                <span>{isDemoUser ? 'Print Disabled' : 'Print Bill'}</span>
               </button>
               <button
                 type="button"
@@ -2123,10 +2127,11 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
 
           <button
             onClick={handlePrint}
-            disabled={!isSaved || isSaving}
+            disabled={!isSaved || isSaving || isDemoUser}
+            title={isDemoUser ? "Print / Save PDF is disabled in Demo Mode" : ""}
             className="flex items-center justify-center gap-2 bg-red-600 text-white p-3 rounded hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm font-bold"
           >
-            <Printer className="w-4 h-4" /> Print
+            <Printer className="w-4 h-4" /> {isDemoUser ? 'Print (Demo Disabled)' : 'Print'}
           </button>
 
           {isSaved && (

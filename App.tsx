@@ -75,7 +75,11 @@ import {
   DEFAULT_UNMERGED_COLUMN_ORDER,
   DEFAULT_MERGED_COLUMN_ORDER,
   DEFAULT_COLUMN_WIDTHS,
-  COLUMN_WIDTH_OPTIONS
+  COLUMN_WIDTH_OPTIONS,
+  DEMO_ACCOUNT_EMAIL,
+  DEMO_ACCOUNT_PASSWORD,
+  DEMO_SESSION_DURATION_MS,
+  isDemoAccountEmail
 } from './constants';
 
 // Firebase Imports
@@ -143,6 +147,9 @@ const App: React.FC = () => {
   // --- Data State ---
   const [activeTab, setActiveTab] = useState<AppTab>(AppTab.CREATE_BILL);
   const [createBillKey, setCreateBillKey] = useState(0);
+  const [demoRemainingSeconds, setDemoRemainingSeconds] = useState<number | null>(null);
+  const demoNotifiedSessionRef = useRef<string | null>(null);
+  const demoAutoLogoutRunningRef = useRef(false);
   const [dataLoading, setDataLoading] = useState(false);
 
   // Real-time Data from Firestore
@@ -403,9 +410,10 @@ const App: React.FC = () => {
         const activeList = (profileData.activeSessions || []).filter(s => (Date.now() - s.lastActive) < 24 * 3600 * 1000);
 
         // Check if current tab's session token is registered in activeSessions list
+        const isDemoUserAccount = isDemoAccountEmail(user.email);
         const isSessionRegistered = activeList.some(s => s.id === currentSid);
         
-        if (isSessionRegistered) {
+        if (isDemoUserAccount || isSessionRegistered) {
           wasRegisteredRef.current = true;
           setHasConcurrentSession(false);
         } else if (fromCache) {
@@ -749,7 +757,7 @@ const App: React.FC = () => {
 
   // --- AI Usage Tracker ---
   const handleAiRequest = async () => {
-    if (!user) return;
+    if (!user || isDemoAccountEmail(user.email)) return;
     try {
       await updateDoc(doc(db, 'userProfiles', user.uid), { aiRequestCount: increment(1) });
       logUserActivity('ai', 'AI Request', 'Used AI smart assistant');
@@ -767,14 +775,50 @@ const App: React.FC = () => {
     }
   };
 
+  const clearDemoAccountData = async () => {
+    if (!user || !isDemoAccountEmail(user.email)) return;
+    try {
+      const [invSnap, prodSnap, custSnap] = await Promise.all([
+        getDocs(getInvoicesCol()),
+        getDocs(getProductsCol()),
+        getDocs(getCustomersCol()),
+      ]);
+      const deletions: Promise<any>[] = [];
+      invSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+      prodSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+      custSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+      await Promise.all(deletions);
+      await setDoc(getSettingsRef(), sanitizeForFirestore({ ...DEFAULT_BUSINESS_SETTINGS, nextInvoiceNumber: 1 }));
+    } catch (err) {
+      console.warn('Error clearing demo data:', err);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setLoginError('');
+    try {
+      await signInWithEmailAndPassword(auth, DEMO_ACCOUNT_EMAIL, DEMO_ACCOUNT_PASSWORD);
+    } catch (error: any) {
+      console.error('Demo login failed:', error);
+      setLoginError('Demo account is currently unavailable. Please use the inquiry form.');
+    }
+  };
+
   const handleLogout = async (logoutAllDevices: boolean | React.MouseEvent = false) => {
     const shouldLogoutAll = logoutAllDevices === true;
+    const isDemo = isDemoAccountEmail(user?.email);
+    // Wipe all demo data on logout to keep the public demo account clean
+    if (isDemo) {
+      await clearDemoAccountData();
+      try { sessionStorage.removeItem('ubs_demo_started_at'); } catch {}
+      setDemoRemainingSeconds(null);
+    }
     // Remove this session (or all sessions if requested) from Firestore before signing out.
     if (user) {
       try {
         const currentSid = getOrInitSessionId();
         const profileRef = doc(db, 'userProfiles', user.uid);
-        if (shouldLogoutAll) {
+        if (shouldLogoutAll || isDemo) {
           await setDoc(profileRef, { activeSessions: [], activeSessionId: '', activeSessionDevice: '' }, { merge: true });
         } else {
           const profileSnap = await getDoc(profileRef);
@@ -793,6 +837,8 @@ const App: React.FC = () => {
     }
     wasRegisteredRef.current = false;
     setHasConcurrentSession(false);
+    demoNotifiedSessionRef.current = null;
+    demoAutoLogoutRunningRef.current = false;
     await signOut(auth);
     setEmail('');
     setPassword('');
@@ -1684,10 +1730,83 @@ const compressImageToMaxDataUrl = (
     );
   }
 
+  const isDemoUser = isDemoAccountEmail(user?.email);
+  if (typeof window !== 'undefined') {
+    (window as any).__IS_DEMO_USER__ = isDemoUser;
+  }
+
+  // Demo Mode: 10-minute auto-logout timer, login email alert, and stale-data cleanup
+  useEffect(() => {
+    if (!user || !isDemoUser) {
+      setDemoRemainingSeconds(null);
+      demoAutoLogoutRunningRef.current = false;
+      return;
+    }
+
+    const currentSid = getOrInitSessionId();
+    // 1. Send demo login notification email once per session
+    if (demoNotifiedSessionRef.current !== currentSid) {
+      demoNotifiedSessionRef.current = currentSid;
+      const { device, browser } = parseDeviceInfo(navigator.userAgent);
+      const notifyBase = Capacitor.isNativePlatform() ? 'https://billing.xlogik.net' : '';
+      fetch(`${notifyBase}/api/demo-login-notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          demoEmail: user.email || DEMO_ACCOUNT_EMAIL,
+          device,
+          browser,
+          platform: navigator.platform || 'Unknown',
+          language: navigator.language || 'Unknown',
+          screen: typeof window !== 'undefined' && window.screen ? `${window.screen.width}x${window.screen.height}` : 'Unknown',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown',
+          referrer: document.referrer || 'Direct',
+          pageUrl: window.location.href,
+          userAgent: navigator.userAgent,
+        }),
+      }).catch(() => {});
+
+      // Clean any leftover demo data from a visitor who closed the tab without logging out
+      try {
+        if (!sessionStorage.getItem('ubs_demo_started_at')) {
+          clearDemoAccountData();
+        }
+      } catch {
+        clearDemoAccountData();
+      }
+    }
+
+    let startedAt = Date.now();
+    try {
+      const saved = sessionStorage.getItem('ubs_demo_started_at');
+      if (saved && !isNaN(Number(saved))) {
+        startedAt = Number(saved);
+      } else {
+        sessionStorage.setItem('ubs_demo_started_at', String(startedAt));
+      }
+    } catch {}
+
+    const updateTimer = () => {
+      const elapsed = Date.now() - startedAt;
+      const remaining = Math.max(0, Math.ceil((DEMO_SESSION_DURATION_MS - elapsed) / 1000));
+      setDemoRemainingSeconds(remaining);
+      if (remaining <= 0 && !demoAutoLogoutRunningRef.current) {
+        demoAutoLogoutRunningRef.current = true;
+        handleLogout(false).then(() => {
+          setLoginError('Your 10-minute demo session has expired. All demo data has been cleared.');
+        });
+      }
+    };
+
+    updateTimer();
+    const timerId = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(timerId);
+  }, [user, isDemoUser]);
+
   // Check user permissions for Analytics & AI features
-  const hasAiAnalyticsPermission = (userProfile?.role === 'admin' || isMainAdminUser(user))
+  const hasAiAnalyticsPermission = !isDemoUser && ((userProfile?.role === 'admin' || isMainAdminUser(user))
     ? (settings.analyticsVisibility?.showAiBusinessAnalyst !== false)
-    : (userProfile?.analyticsPermissions?.showAiBusinessAnalyst !== false);
+    : (userProfile?.analyticsPermissions?.showAiBusinessAnalyst !== false));
 
   const hasProductAnalysisPermission = isProductsMenuAllowed && ((userProfile?.role === 'admin' || isMainAdminUser(user))
     ? (settings.analyticsVisibility?.showProductAnalysis !== false)
@@ -1713,6 +1832,7 @@ const compressImageToMaxDataUrl = (
       setPassword={setPassword}
       loginError={loginError}
       onLogin={handleLogin}
+      onDemoLogin={handleDemoLogin}
     />
   ) : (
     <div className="flex h-screen bg-slate-100 text-slate-900 font-sans overflow-hidden">
@@ -1918,6 +2038,33 @@ const compressImageToMaxDataUrl = (
           </div>
         )}
 
+        {/* Demo Mode 10-Minute Notice Banner */}
+        {isDemoUser && (
+          <div className="mb-3 p-3 bg-indigo-900 text-white rounded-xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 z-40 border border-indigo-700">
+            <div className="text-xs leading-snug">
+              <div className="font-bold flex items-center gap-2">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  Live Demo Mode &bull; Auto-logout in{' '}
+                  {demoRemainingSeconds !== null
+                    ? `${Math.floor(demoRemainingSeconds / 60)}:${String(demoRemainingSeconds % 60).padStart(2, '0')}`
+                    : '10:00'}
+                </span>
+              </div>
+              <p className="text-[11px] text-indigo-200 mt-0.5">
+                All demo data is automatically deleted on logout. AI Analytics Chat, Import/Export &amp; Print/PDF are disabled.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleLogout(false)}
+              className="shrink-0 bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              End Demo &amp; Clear Data
+            </button>
+          </div>
+        )}
+
         {activeTab === AppTab.CREATE_BILL && (
           <div className="flex-1 min-h-0">
             <ErrorBoundary fallbackTitle="Error loading Bill Creator">
@@ -1935,6 +2082,7 @@ const compressImageToMaxDataUrl = (
                 onUnsavedChanges={(hasChanges) => setHasUnsavedChanges(hasChanges)}
                 editingInvoice={editingInvoice}
                 onClearEditingInvoice={() => setEditingInvoice(null)}
+                isDemoUser={isDemoUser}
               />
             </ErrorBoundary>
           </div>
@@ -1954,10 +2102,11 @@ const compressImageToMaxDataUrl = (
                 onEditInvoice={handleEditInvoice}
                 onManagePayments={handleManagePayments}
                 enablePaymentTracking={isPaymentTrackingActive}
-                csvImportAllowed={!!userProfile?.csvImportAllowed}
+                csvImportAllowed={!isDemoUser && !!userProfile?.csvImportAllowed}
                 onImportInvoices={handleImportInvoices}
                 businessMembers={businessMembers}
                 isMainAdmin={isMainAdminUser(user)}
+                isDemoUser={isDemoUser}
               />
             </ErrorBoundary>
           </div>
@@ -1971,6 +2120,7 @@ const compressImageToMaxDataUrl = (
               settings={settings}
               onManagePayments={handleManagePayments}
               onDeletePayment={handleDeletePayment}
+              isDemoUser={isDemoUser}
             />
           </ErrorBoundary>
         )}

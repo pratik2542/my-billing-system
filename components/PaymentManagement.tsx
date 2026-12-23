@@ -36,6 +36,7 @@ interface PaymentManagementProps {
   onManagePayments: (invoice: Invoice) => void;
   onViewInvoice?: (invoice: Invoice) => void;
   onDeletePayment?: (invoiceId: string, paymentId: string) => Promise<void>;
+  isDemoUser?: boolean;
 }
 
 const PAYMENT_MODES: PaymentMode[] = ['Cash', 'UPI', 'Cheque', 'Bank Transfer', 'Other'];
@@ -75,6 +76,7 @@ export const PaymentManagement: React.FC<PaymentManagementProps> = ({
   onManagePayments,
   onViewInvoice,
   onDeletePayment,
+  isDemoUser = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'receivables' | 'transactions' | 'customers'>('receivables');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unpaid' | 'partial' | 'paid' | 'overdue'>('all');
@@ -844,13 +846,15 @@ export const PaymentManagement: React.FC<PaymentManagementProps> = ({
               </div>
 
               {/* Export CSV Button */}
-              <button
-                onClick={handleExportCSV}
-                className="px-3 py-2 sm:py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer w-full sm:w-auto"
-              >
-                <FileSpreadsheet size={14} />
-                <span>Export Ledger CSV</span>
-              </button>
+              {!isDemoUser && (
+                <button
+                  onClick={handleExportCSV}
+                  className="px-3 py-2 sm:py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer w-full sm:w-auto"
+                >
+                  <FileSpreadsheet size={14} />
+                  <span>Export Ledger CSV</span>
+                </button>
+              )}
             </div>
 
             {/* Mobile View: Cards */}
@@ -1194,13 +1198,15 @@ export const PaymentManagement: React.FC<PaymentManagementProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => printInvoiceElement('printable-payment-invoice', viewingInvoice.id, viewingInvoice.customerName)}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                >
-                  <Printer size={14} />
-                  <span>Print</span>
-                </button>
+                {!isDemoUser && (
+                  <button
+                    onClick={() => printInvoiceElement('printable-payment-invoice', viewingInvoice.id, viewingInvoice.customerName)}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  >
+                    <Printer size={14} />
+                    <span>Print</span>
+                  </button>
+                )}
                 <button
                   onClick={() => setViewingInvoice(null)}
                   className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"

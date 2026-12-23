@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { DEMO_ACCOUNT_EMAIL, DEMO_ACCOUNT_PASSWORD } from '../constants';
 import {
   FileText,
   Wallet,
@@ -27,6 +28,7 @@ interface AuthLandingPageProps {
   setPassword: (val: string) => void;
   loginError: string;
   onLogin: (e: React.FormEvent) => Promise<void> | void;
+  onDemoLogin?: () => Promise<void> | void;
 }
 
 const ADMIN_CONTACT_EMAIL = 'billing@xlogik.net';
@@ -46,6 +48,7 @@ export const AuthLandingPage: React.FC<AuthLandingPageProps> = ({
   setPassword,
   loginError,
   onLogin,
+  onDemoLogin,
 }) => {
   const [authTab, setAuthTab] = useState<'login' | 'contact'>('login');
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -270,9 +273,51 @@ export const AuthLandingPage: React.FC<AuthLandingPageProps> = ({
                   <span>{isLoggingIn ? 'Signing In...' : 'Access System'}</span>
                 </button>
 
-                <div className="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl text-center space-y-2 mt-2">
+                <div className="bg-indigo-50 border border-indigo-200 p-3.5 rounded-xl space-y-2.5 mt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-indigo-900">Try Live Demo (10 Min Session)</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200">
+                      Auto-Resets
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] bg-white p-2.5 rounded-lg border border-indigo-100">
+                    <div>
+                      <span className="text-slate-500">Test ID:</span>{' '}
+                      <code className="font-bold text-slate-800 select-all">{DEMO_ACCOUNT_EMAIL}</code>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Password:</span>{' '}
+                      <code className="font-bold text-slate-800 select-all">{DEMO_ACCOUNT_PASSWORD}</code>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-indigo-800/90 leading-snug">
+                    Notice: Demo sessions auto-logout after <strong>10 minutes</strong> and clear all test data. AI Analytics Chat, Import/Export, and PDF/Print are disabled in demo mode.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isLoggingIn}
+                    onClick={async () => {
+                      setEmail(DEMO_ACCOUNT_EMAIL);
+                      setPassword(DEMO_ACCOUNT_PASSWORD);
+                      if (onDemoLogin) {
+                        setIsLoggingIn(true);
+                        try {
+                          await onDemoLogin();
+                        } finally {
+                          setIsLoggingIn(false);
+                        }
+                      }
+                    }}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    {isLoggingIn ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
+                    <span>1-Click Login to Live Demo</span>
+                  </button>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200/80 p-3 rounded-xl text-center space-y-1.5 mt-2">
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Accounts are set up and activated by our administrator. Need a new business account or demo?
+                    Need your own private business workspace?
                   </p>
                   <button
                     type="button"

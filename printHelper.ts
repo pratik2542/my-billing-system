@@ -19,6 +19,12 @@ export function printInvoiceElement(
   invoiceId?: string | number,
   customerName?: string
 ): void {
+  // Block printing / Save PDF in Demo Mode
+  if (typeof window !== 'undefined' && (window as any).__IS_DEMO_USER__) {
+    alert('Print and Save PDF are disabled in Demo Mode.');
+    return;
+  }
+
   // If running in Electron, ensure the host window compositor has a pure white background
   if (typeof window !== 'undefined' && (window as any).electronAPI?.preparePrint) {
     try {

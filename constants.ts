@@ -253,3 +253,12 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   showUnitInBillRow: true,
   showProductPriceInDropdown: true
 };
+
+// ─── Public Demo / Test Account ───────────────────────────────────────────────
+export const DEMO_ACCOUNT_EMAIL = 'demo@xlogik.net';
+export const DEMO_ACCOUNT_PASSWORD = 'DemoUser@123';
+export const DEMO_SESSION_DURATION_MS = 10 * 60 * 1000; // 10 minutes
+
+export function isDemoAccountEmail(email?: string | null): boolean {
+  return (email || '').trim().toLowerCase() === DEMO_ACCOUNT_EMAIL;
+}

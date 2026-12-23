@@ -44,6 +44,7 @@ interface InvoiceHistoryProps {
   onImportInvoices?: (invoices: Invoice[]) => Promise<void>;
   businessMembers?: Array<{ uid: string; displayName?: string; email: string; role?: string }>;
   isMainAdmin?: boolean;
+  isDemoUser?: boolean;
 }
 
 const getPaymentStatus = (inv: Invoice): 'unpaid' | 'partial' | 'paid' => {
@@ -68,7 +69,8 @@ export const InvoiceHistory: React.FC<InvoiceHistoryProps> = ({
   csvImportAllowed = false,
   onImportInvoices,
   businessMembers = [],
-  isMainAdmin = false
+  isMainAdmin = false,
+  isDemoUser = false
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -354,25 +356,27 @@ export const InvoiceHistory: React.FC<InvoiceHistoryProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {csvImportAllowed && onImportInvoices && (
+          {!isDemoUser && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {csvImportAllowed && onImportInvoices && (
+                <button
+                  onClick={() => setShowImportModal(true)}
+                  className="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm"
+                  title="Import Invoices from CSV"
+                >
+                  <Upload size={13} /> <span className="hidden sm:inline">Import CSV</span>
+                </button>
+              )}
               <button
-                onClick={() => setShowImportModal(true)}
-                className="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm"
-                title="Import Invoices from CSV"
+                onClick={handleExportCSV}
+                disabled={filteredInvoices.length === 0}
+                className="flex items-center justify-center gap-1 bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                title="Export to CSV"
               >
-                <Upload size={13} /> <span className="hidden sm:inline">Import CSV</span>
+                <Download size={13} /> <span className="hidden sm:inline">Export CSV</span><span className="sm:hidden">CSV</span>
               </button>
-            )}
-            <button
-              onClick={handleExportCSV}
-              disabled={filteredInvoices.length === 0}
-              className="flex items-center justify-center gap-1 bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-              title="Export to CSV"
-            >
-              <Download size={13} /> <span className="hidden sm:inline">Export CSV</span><span className="sm:hidden">CSV</span>
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Compact Filters & Search Bar */}
@@ -979,14 +983,16 @@ export const InvoiceHistory: React.FC<InvoiceHistoryProps> = ({
                     <History size={14} className="md:w-4 md:h-4" />
                     <span>Audit Trail</span>
                   </button>
-                  <button
-                    onClick={handlePrint}
-                    className="flex items-center gap-1 md:gap-2 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded text-[10px] md:text-sm font-bold shadow-lg transition-colors border border-red-600 cursor-pointer"
-                    title="Print invoice"
-                  >
-                    <Printer size={14} className="md:w-4 md:h-4" />
-                    <span>Print</span>
-                  </button>
+                  {!isDemoUser && (
+                    <button
+                      onClick={handlePrint}
+                      className="flex items-center gap-1 md:gap-2 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded text-[10px] md:text-sm font-bold shadow-lg transition-colors border border-red-600 cursor-pointer"
+                      title="Print invoice"
+                    >
+                      <Printer size={14} className="md:w-4 md:h-4" />
+                      <span>Print</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setViewingInvoice(null)}
                     className="bg-slate-700 hover:bg-red-600 p-1.5 md:p-2 rounded-full transition-colors ml-1"
