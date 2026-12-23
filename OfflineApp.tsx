@@ -1865,7 +1865,7 @@ const OfflineSidebar: React.FC<{
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="text-base font-serif text-white font-bold tracking-wide truncate" title={settings.name || 'Universal Billing'}>
+          <h1 className="text-sm font-serif text-white font-bold tracking-wide leading-tight break-words line-clamp-2" title={settings.name || 'Universal Billing'}>
             {settings.name || 'Universal Billing'}
           </h1>
           <p className="text-[10px] text-slate-500 font-medium">v2.0 (Desktop)</p>

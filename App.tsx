@@ -346,7 +346,7 @@ const App: React.FC = () => {
               const isUnlimited = rawMax === -1 || rawMax === 0;
               const maxAllowed = isUnlimited ? Infinity : (rawMax || 1);
               const currentActive = (data.activeSessions || []).filter(s => (now - s.lastActive) < 24 * 3600 * 1000);
-              
+
               const exists = currentActive.some(s => s.id === currentSid);
               let updatedActive = [...currentActive];
               if (exists) {
@@ -371,7 +371,7 @@ const App: React.FC = () => {
 
             setDoc(doc(db, 'userProfiles', currentUser.uid, 'sessions', sessionId), {
               device, browser, loginAt: now, lastActive: now,
-            }).catch(() => {});
+            }).catch(() => { });
           } catch (e) {
             console.warn('Background profile setup warning:', e);
           }
@@ -396,7 +396,7 @@ const App: React.FC = () => {
         const profileData = docSnap.data() as UserProfile;
         if (profileData.businessId === 'global' || !profileData.businessId) {
           profileData.businessId = user.uid;
-          updateDoc(doc(db, 'userProfiles', user.uid), { businessId: user.uid }).catch(() => {});
+          updateDoc(doc(db, 'userProfiles', user.uid), { businessId: user.uid }).catch(() => { });
         }
         setUserProfile(profileData);
 
@@ -413,7 +413,7 @@ const App: React.FC = () => {
         // Check if current tab's session token is registered in activeSessions list
         const isDemoUserAccount = isDemoAccountEmail(user.email);
         const isSessionRegistered = activeList.some(s => s.id === currentSid);
-        
+
         if (isDemoUserAccount || isSessionRegistered) {
           wasRegisteredRef.current = true;
           setHasConcurrentSession(false);
@@ -447,7 +447,7 @@ const App: React.FC = () => {
             const deviceStr = `${device} (${browser})`;
             const now = Date.now();
             const updatedList = [...activeList, { id: currentSid, device: deviceStr, lastActive: now }];
-            setDoc(doc(db, 'userProfiles', user.uid), { activeSessions: updatedList }, { merge: true }).catch(() => {});
+            setDoc(doc(db, 'userProfiles', user.uid), { activeSessions: updatedList }, { merge: true }).catch(() => { });
             wasRegisteredRef.current = true;
             setHasConcurrentSession(false);
           }
@@ -673,7 +673,7 @@ const App: React.FC = () => {
       canvas.width = 64;
       canvas.height = 64;
       const ctx = canvas.getContext('2d');
-      
+
       if (ctx) {
         // Background circle with theme color
         ctx.fillStyle = settings.themeColor || '#dc2626';
@@ -705,10 +705,10 @@ const App: React.FC = () => {
     }
 
     if (activeTab === AppTab.CREATE_BILL && (hasUnsavedChanges || editingInvoice) && tab !== AppTab.CREATE_BILL) {
-      const message = editingInvoice 
+      const message = editingInvoice
         ? "You are currently editing an invoice. Are you sure you want to leave? Your changes will be lost."
         : "You have unsaved changes in your bill. Are you sure you want to leave? Your progress will be lost.";
-      
+
       if (!window.confirm(message)) {
         return;
       }
@@ -815,7 +815,7 @@ const App: React.FC = () => {
     // Wipe all demo data on logout to keep the public demo account clean
     if (isDemo) {
       await clearDemoAccountData();
-      try { sessionStorage.removeItem('ubs_demo_started_at'); } catch {}
+      try { sessionStorage.removeItem('ubs_demo_started_at'); } catch { }
       setDemoRemainingSeconds(null);
     }
     // Remove this session (or all sessions if requested) from Firestore before signing out.
@@ -860,7 +860,7 @@ const App: React.FC = () => {
       localStorage.removeItem('cached_customers');
       localStorage.removeItem('cached_invoices');
       localStorage.removeItem('cached_settings');
-    } catch {}
+    } catch { }
   };
 
   // --- Data Operations (Firestore) ---
@@ -900,7 +900,7 @@ const App: React.FC = () => {
     for (const inv of importedInvoices) {
       await setDoc(doc(invCol, inv.id), sanitizeForFirestore(inv));
     }
-    updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(importedInvoices.length) }).catch(() => {});
+    updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(importedInvoices.length) }).catch(() => { });
     logUserActivity('invoice', 'Import Invoices', `Imported ${importedInvoices.length} invoices`);
   };
 
@@ -974,7 +974,7 @@ const App: React.FC = () => {
           console.warn("Could not update nextInvoiceNumber in settings document:", err);
         });
 
-        updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(1) }).catch(() => {});
+        updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(1) }).catch(() => { });
         logUserActivity('invoice', 'Create Invoice', `Generated Bill #${invoice.id} (₹${invoice.total}) for ${invoice.customerName}`);
 
         // Update local state optimistically
@@ -1019,7 +1019,7 @@ const App: React.FC = () => {
           }
         }
 
-        const summaryText = changePhrases.length > 0 
+        const summaryText = changePhrases.length > 0
           ? `Bill #${invoice.id} edited: ${changePhrases.join('; ')}`
           : `Bill #${invoice.id} updated by ${currentUserName}`;
 
@@ -1090,52 +1090,52 @@ const App: React.FC = () => {
     }
   };
 
-// Helper to compress base64 image data URLs for Firestore document size optimization
-const compressImageToMaxDataUrl = (
-  dataUrl: string,
-  maxWidth = 800,
-  maxHeight = 400,
-  quality = 0.8
-): Promise<string> => {
-  return new Promise((resolve) => {
-    if (!dataUrl) return resolve('');
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      let width = img.width;
-      let height = img.height;
+  // Helper to compress base64 image data URLs for Firestore document size optimization
+  const compressImageToMaxDataUrl = (
+    dataUrl: string,
+    maxWidth = 800,
+    maxHeight = 400,
+    quality = 0.8
+  ): Promise<string> => {
+    return new Promise((resolve) => {
+      if (!dataUrl) return resolve('');
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
 
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
-      }
-      if (height > maxHeight) {
-        width = Math.round((width * maxHeight) / height);
-        height = maxHeight;
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(dataUrl);
-
-      ctx.drawImage(img, 0, 0, width, height);
-
-      try {
-        let compressed = canvas.toDataURL('image/webp', quality);
-        if (!compressed.startsWith('image/webp')) {
-          compressed = canvas.toDataURL('image/png');
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
         }
-        resolve(compressed);
-      } catch (e) {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-};
+        if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(dataUrl);
+
+        ctx.drawImage(img, 0, 0, width, height);
+
+        try {
+          let compressed = canvas.toDataURL('image/webp', quality);
+          if (!compressed.startsWith('image/webp')) {
+            compressed = canvas.toDataURL('image/png');
+          }
+          resolve(compressed);
+        } catch (e) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  };
 
   const areSettingsEqual = (a: BusinessSettings, b: BusinessSettings) => {
     if (!a || !b) return a === b;
@@ -1177,8 +1177,8 @@ const compressImageToMaxDataUrl = (
 
       // Mirror to user's direct path to ensure schema resilience across updates
       if (user.uid) {
-        await setDoc(doc(db, 'users', user.uid, 'settings', 'general'), cleanSettings, { merge: true }).catch(() => {});
-        await updateDoc(doc(db, 'userProfiles', user.uid), { businessName: settingsToSave.name || '' }).catch(() => {});
+        await setDoc(doc(db, 'users', user.uid, 'settings', 'general'), cleanSettings, { merge: true }).catch(() => { });
+        await updateDoc(doc(db, 'userProfiles', user.uid), { businessName: settingsToSave.name || '' }).catch(() => { });
       }
 
       setSettings(settingsToSave);
@@ -1187,7 +1187,7 @@ const compressImageToMaxDataUrl = (
       try {
         const wsId = getWorkspaceId();
         if (wsId) localStorage.setItem(`cached_settings_${wsId}`, JSON.stringify(settingsToSave));
-      } catch {}
+      } catch { }
       alert('Settings saved successfully!');
     } catch (e) {
       console.error("Error saving settings: ", e);
@@ -1525,7 +1525,7 @@ const compressImageToMaxDataUrl = (
     try {
       const invRef = doc(getInvoicesCol(), invoiceId);
       await deleteDoc(invRef);
-      updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(-1) }).catch(() => {});
+      updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(-1) }).catch(() => { });
       logUserActivity('invoice', 'Permanent Delete Invoice', `Permanently deleted Bill #${invoiceId} from database`);
       alert(`Bill #${invoiceId} has been permanently deleted from the database.`);
     } catch (e: any) {
@@ -1552,7 +1552,7 @@ const compressImageToMaxDataUrl = (
       for (const inv of trashedInvoices) {
         await deleteDoc(doc(invCol, inv.id));
       }
-      updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(-trashedInvoices.length) }).catch(() => {});
+      updateDoc(doc(db, 'userProfiles', user.uid), { invoiceCount: increment(-trashedInvoices.length) }).catch(() => { });
       logUserActivity('invoice', 'Empty Trash', `Permanently deleted ${trashedInvoices.length} trashed invoices`);
       alert(`Successfully permanently deleted ${trashedInvoices.length} trashed invoices.`);
     } catch (e: any) {
@@ -1747,7 +1747,7 @@ const compressImageToMaxDataUrl = (
       let isFreshDemoSession = true;
       try {
         isFreshDemoSession = !sessionStorage.getItem('ubs_demo_started_at');
-      } catch {}
+      } catch { }
 
       (async () => {
         if (isFreshDemoSession) {
@@ -1769,7 +1769,7 @@ const compressImageToMaxDataUrl = (
                 const limitData = limitSnap.data() as any;
                 const withinDay = (now - (limitData.firstLoginAt || 0)) < oneDayMs;
                 if (withinDay && (limitData.count || 0) >= 2) {
-                  try { sessionStorage.removeItem('ubs_demo_started_at'); } catch {}
+                  try { sessionStorage.removeItem('ubs_demo_started_at'); } catch { }
                   wasRegisteredRef.current = false;
                   demoNotifiedSessionRef.current = null;
                   await signOut(auth);
@@ -1815,7 +1815,7 @@ const compressImageToMaxDataUrl = (
             pageUrl: window.location.href,
             userAgent: navigator.userAgent,
           }),
-        }).catch(() => {});
+        }).catch(() => { });
       })();
     }
 
@@ -1827,7 +1827,7 @@ const compressImageToMaxDataUrl = (
       } else {
         sessionStorage.setItem('ubs_demo_started_at', String(startedAt));
       }
-    } catch {}
+    } catch { }
 
     const updateTimer = () => {
       const elapsed = Date.now() - startedAt;
@@ -1902,10 +1902,10 @@ const compressImageToMaxDataUrl = (
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-serif text-white font-bold tracking-wide truncate" title={settings.name}>
+            <h1 className="text-sm sm:text-base font-serif text-white font-bold tracking-wide leading-tight break-words line-clamp-2" title={settings.name}>
               {settings.name || 'BILLING'}
             </h1>
-            <p className="text-[10px] text-slate-500 font-medium">v2.0 (Cloud)</p>
+            <p className="text-[10px] text-slate-500 font-medium mt-0.5">v2.0 (Cloud)</p>
           </div>
         </div>
 
@@ -1995,7 +1995,7 @@ const compressImageToMaxDataUrl = (
               {(settings.name?.trim().charAt(0) || settings.logoInitial || 'B').toUpperCase()}
             </div>
           )}
-          <span className="font-serif font-bold text-white text-base sm:text-lg truncate max-w-[170px]" title={settings.name}>
+          <span className="font-serif font-bold text-white text-sm sm:text-base leading-tight line-clamp-2 break-words" title={settings.name}>
             {settings.name || 'BILLING'}
           </span>
         </div>
@@ -2471,9 +2471,8 @@ const compressImageToMaxDataUrl = (
               {/* Form Section - Single Row on Desktop, Compact/Collapsible on Mobile */}
               <div
                 ref={customerFormRef}
-                className={`${
-                  showCustomerFormMobile || editingCustomerId ? 'block' : 'hidden md:block'
-                } p-3 sm:p-4 border-b border-slate-200 bg-slate-50 shrink-0 transition-all`}
+                className={`${showCustomerFormMobile || editingCustomerId ? 'block' : 'hidden md:block'
+                  } p-3 sm:p-4 border-b border-slate-200 bg-slate-50 shrink-0 transition-all`}
               >
                 <form onSubmit={handleCustomerSubmit} className="space-y-2.5 md:space-y-0">
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5 items-center">
@@ -2592,11 +2591,10 @@ const compressImageToMaxDataUrl = (
                     return (
                       <div
                         key={c.id}
-                        className={`bg-white border rounded-2xl p-4 shadow-xs transition-all ${
-                          editingCustomerId === c.id
+                        className={`bg-white border rounded-2xl p-4 shadow-xs transition-all ${editingCustomerId === c.id
                             ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/30'
                             : 'border-slate-200/90 hover:border-blue-300 hover:shadow-md'
-                        }`}
+                          }`}
                       >
                         {/* Header Row: Initials Avatar + Info */}
                         <div className="flex items-start gap-3 mb-3">
@@ -2689,15 +2687,14 @@ const compressImageToMaxDataUrl = (
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {filteredCustomers.map(c => {
                         const initials = c.name
-                            ? c.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+                          ? c.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
                           : 'C';
 
                         return (
                           <tr
                             key={c.id}
-                            className={`hover:bg-slate-50/80 transition-colors ${
-                              editingCustomerId === c.id ? 'bg-blue-50/50' : ''
-                            }`}
+                            className={`hover:bg-slate-50/80 transition-colors ${editingCustomerId === c.id ? 'bg-blue-50/50' : ''
+                              }`}
                           >
                             <td className="p-4">
                               <div className="flex items-center gap-3">
@@ -2829,11 +2826,10 @@ const compressImageToMaxDataUrl = (
                       key={tab.key}
                       type="button"
                       onClick={() => setSettingsSubTab(tab.key)}
-                      className={`py-2 sm:py-2.5 px-1 sm:px-3 rounded-t-lg font-bold text-[10px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-                        settingsSubTab === tab.key
+                      className={`py-2 sm:py-2.5 px-1 sm:px-3 rounded-t-lg font-bold text-[10px] sm:text-xs md:text-sm flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 transition-all whitespace-nowrap cursor-pointer ${settingsSubTab === tab.key
                           ? 'border-red-600 text-red-700 bg-white shadow-sm'
                           : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {tab.icon}
                       <span className="sm:hidden">{tab.label}</span>
@@ -3064,7 +3060,7 @@ const compressImageToMaxDataUrl = (
                         {/* Active Selected Units */}
                         <div className="mb-3 sm:mb-4">
                           <label className="block text-[10px] sm:text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                            Active Units ({ (tempSettings.customUnits || DEFAULT_PRODUCT_UNITS.slice(0, 10)).length })
+                            Active Units ({(tempSettings.customUnits || DEFAULT_PRODUCT_UNITS.slice(0, 10)).length})
                           </label>
                           <div className="flex flex-wrap gap-1.5 sm:gap-2">
                             {(tempSettings.customUnits || DEFAULT_PRODUCT_UNITS.slice(0, 10)).map((u) => (
@@ -3170,25 +3166,22 @@ const compressImageToMaxDataUrl = (
                                 key={font.id}
                                 type="button"
                                 onClick={() => handleTempSettingsChange({ ...tempSettings, billFont: font.id })}
-                                className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                                  isSelected
+                                className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${isSelected
                                     ? 'border-indigo-600 bg-indigo-50/60 ring-2 ring-indigo-500/20 shadow-xs'
                                     : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80 shadow-2xs'
-                                }`}
+                                  }`}
                               >
                                 <div>
                                   <div className="flex items-center justify-between gap-2 mb-1">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                                        isSelected ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white'
-                                      }`}>
+                                      <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white'
+                                        }`}>
                                         {isSelected && <Check size={10} strokeWidth={3} />}
                                       </div>
                                       <span className="font-bold text-xs sm:text-sm text-slate-800 truncate">{font.name}</span>
                                     </div>
-                                    <span className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                                      isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
-                                    }`}>
+                                    <span className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                                      }`}>
                                       {font.badge}
                                     </span>
                                   </div>
@@ -3242,11 +3235,10 @@ const compressImageToMaxDataUrl = (
                                   key={w}
                                   type="button"
                                   onClick={() => handleTempSettingsChange({ ...tempSettings, billFontWeight: w })}
-                                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border text-center capitalize transition-all cursor-pointer ${
-                                    (tempSettings.billFontWeight || 'medium') === w
+                                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border text-center capitalize transition-all cursor-pointer ${(tempSettings.billFontWeight || 'medium') === w
                                       ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-2xs'
                                       : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600'
-                                  }`}
+                                    }`}
                                 >
                                   {w}
                                 </button>
@@ -3291,9 +3283,8 @@ const compressImageToMaxDataUrl = (
                               <div>
                                 <span className="font-bold mr-1" style={{ color: tempSettings.themeColor || '#dc2626' }}>M/s.</span>
                                 <span
-                                  className={`text-slate-900 ${
-                                    tempSettings.billFontWeight === 'bold' ? 'font-bold' : tempSettings.billFontWeight === 'normal' ? 'font-normal' : 'font-medium'
-                                  }`}
+                                  className={`text-slate-900 ${tempSettings.billFontWeight === 'bold' ? 'font-bold' : tempSettings.billFontWeight === 'normal' ? 'font-normal' : 'font-medium'
+                                    }`}
                                   style={tempSettings.billFontScope !== 'entire_bill' ? { fontFamily: getBillFontFamily(tempSettings.billFont) } : undefined}
                                 >
                                   Shreeji Trading Co. (Rajkot) Ph: 98765 43210
@@ -3320,9 +3311,8 @@ const compressImageToMaxDataUrl = (
                                 <div className="w-20 text-right">Amount</div>
                               </div>
                               <div
-                                className={`divide-y divide-slate-100 ${
-                                  tempSettings.billFontWeight === 'bold' ? 'font-bold' : tempSettings.billFontWeight === 'normal' ? 'font-normal' : 'font-medium'
-                                }`}
+                                className={`divide-y divide-slate-100 ${tempSettings.billFontWeight === 'bold' ? 'font-bold' : tempSettings.billFontWeight === 'normal' ? 'font-normal' : 'font-medium'
+                                  }`}
                                 style={tempSettings.billFontScope !== 'entire_bill' ? { fontFamily: getBillFontFamily(tempSettings.billFont) } : undefined}
                               >
                                 <div className="flex py-1 px-1 items-center">
@@ -4156,8 +4146,8 @@ const compressImageToMaxDataUrl = (
             launchSplashPhase === 'entering'
               ? 'opacity-0 pointer-events-none fixed inset-0 overflow-hidden'
               : launchSplashPhase === 'revealing'
-              ? 'relative z-[9995] min-h-screen w-full ubs-portal-reveal'
-              : 'contents'
+                ? 'relative z-[9995] min-h-screen w-full ubs-portal-reveal'
+                : 'contents'
           }
         >
           {appContent}
