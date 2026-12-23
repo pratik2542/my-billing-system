@@ -786,12 +786,12 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
       {/* LEFT / TOP: Controls */}
       <div
         ref={formScrollRef}
-        className={`w-full bg-white p-4 sm:p-5 xl:p-6 rounded-lg shadow-md border border-slate-200 no-print ${
+        className={`bg-white p-4 sm:p-5 xl:p-6 rounded-lg shadow-md border border-slate-200 no-print ${
           isSplitLayout
             ? 'w-[450px] 2xl:w-[500px] shrink-0 h-full overflow-y-auto block'
             : isStackedLayout
-              ? 'shrink-0 block'
-              : `flex-1 overflow-y-auto ${showPreviewMobile ? 'hidden' : 'block'}`
+              ? 'w-full shrink-0 block'
+              : `w-full flex-1 overflow-y-auto ${showPreviewMobile ? 'hidden' : 'block'}`
         }`}
       >
 
@@ -2146,12 +2146,12 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({
         ref={previewContainerRef}
         {...gestureHandlers}
         style={{ touchAction: touchActionStyle }}
-        className={`w-full bg-slate-200/80 overflow-hidden flex justify-center items-center p-4 rounded-lg relative select-none ${
+        className={`bg-slate-200/80 overflow-hidden justify-center items-center p-4 rounded-lg relative select-none ${
           isSplitLayout
-            ? 'flex-1 h-full flex'
+            ? 'flex-1 min-w-0 h-full flex'
             : isStackedLayout
-              ? 'min-h-[560px] sm:min-h-[680px] shrink-0 flex'
-              : `flex-1 ${!showPreviewMobile ? 'hidden' : 'flex'}`
+              ? 'w-full min-h-[560px] sm:min-h-[680px] shrink-0 flex'
+              : `w-full flex-1 ${!showPreviewMobile ? 'hidden' : 'flex'}`
         }`}
       >
         {/* Top-left Jump to Form (Stacked Portrait) + Gesture Hint */}
