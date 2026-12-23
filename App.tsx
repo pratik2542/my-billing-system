@@ -334,14 +334,16 @@ const App: React.FC = () => {
               });
             } else {
               const data = profileSnap.data() as UserProfile;
-              const maxAllowed = data.maxAllowedSessions || 1;
+              const rawMax = data.maxAllowedSessions;
+              const isUnlimited = rawMax === -1 || rawMax === 0;
+              const maxAllowed = isUnlimited ? Infinity : (rawMax || 1);
               const currentActive = (data.activeSessions || []).filter(s => (now - s.lastActive) < 24 * 3600 * 1000);
               
               const exists = currentActive.some(s => s.id === currentSid);
               let updatedActive = [...currentActive];
               if (exists) {
                 updatedActive = updatedActive.map(s => s.id === currentSid ? { ...s, lastActive: now, device: deviceStr } : s);
-              } else if (updatedActive.length < maxAllowed) {
+              } else if (isUnlimited || updatedActive.length < maxAllowed) {
                 updatedActive.push({ id: currentSid, device: deviceStr, lastActive: now });
               }
 
@@ -395,8 +397,10 @@ const App: React.FC = () => {
         const fromCache = docSnap.metadata.fromCache;
 
         const currentSid = getOrInitSessionId();
-        const maxAllowed = profileData.maxAllowedSessions || 1;
-        const activeList = profileData.activeSessions || [];
+        const rawMax = profileData.maxAllowedSessions;
+        const isUnlimited = rawMax === -1 || rawMax === 0;
+        const maxAllowed = isUnlimited ? Infinity : (rawMax || 1);
+        const activeList = (profileData.activeSessions || []).filter(s => (Date.now() - s.lastActive) < 24 * 3600 * 1000);
 
         // Check if current tab's session token is registered in activeSessions list
         const isSessionRegistered = activeList.some(s => s.id === currentSid);
@@ -421,8 +425,8 @@ const App: React.FC = () => {
             return;
           }
 
-          // New un-registered session attempt exceeding limit
-          if (activeList.length >= maxAllowed) {
+          // New un-registered session attempt exceeding limit (skip when unlimited)
+          if (!isUnlimited && activeList.length >= maxAllowed) {
             setHasConcurrentSession(true);
             setOtherSessionInfo({
               device: activeList[0]?.device || profileData.activeSessionDevice || 'Another device/browser',
@@ -763,25 +767,32 @@ const App: React.FC = () => {
     }
   };
 
-  const handleLogout = async () => {
-    // Remove this session from the activeSessions list in Firestore before signing out.
-    // Without this, the old session entry stays in the DB and causes a false
-    // "Session Conflict Detected" on the very next login.
+  const handleLogout = async (logoutAllDevices: boolean | React.MouseEvent = false) => {
+    const shouldLogoutAll = logoutAllDevices === true;
+    // Remove this session (or all sessions if requested) from Firestore before signing out.
     if (user) {
       try {
         const currentSid = getOrInitSessionId();
         const profileRef = doc(db, 'userProfiles', user.uid);
-        const profileSnap = await getDoc(profileRef);
-        if (profileSnap.exists()) {
-          const data = profileSnap.data();
-          const cleanedSessions = (data.activeSessions || []).filter((s: any) => s.id !== currentSid);
-          await setDoc(profileRef, { activeSessions: cleanedSessions }, { merge: true });
+        if (shouldLogoutAll) {
+          await setDoc(profileRef, { activeSessions: [], activeSessionId: '', activeSessionDevice: '' }, { merge: true });
+        } else {
+          const profileSnap = await getDoc(profileRef);
+          if (profileSnap.exists()) {
+            const data = profileSnap.data();
+            const now = Date.now();
+            const cleanedSessions = (data.activeSessions || []).filter(
+              (s: any) => s.id !== currentSid && (now - (s.lastActive || 0)) < 24 * 3600 * 1000
+            );
+            await setDoc(profileRef, { activeSessions: cleanedSessions }, { merge: true });
+          }
         }
       } catch {
         // Non-fatal — proceed with sign-out regardless
       }
     }
     wasRegisteredRef.current = false;
+    setHasConcurrentSession(false);
     await signOut(auth);
     setEmail('');
     setPassword('');
@@ -3910,7 +3921,13 @@ const compressImageToMaxDataUrl = (
                 )}
               </button>
               <button
-                onClick={handleLogout}
+                onClick={() => handleLogout(true)}
+                className="w-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 py-2.5 rounded-xl font-bold text-xs transition-colors"
+              >
+                Logout All Devices &amp; Reset Count to 0
+              </button>
+              <button
+                onClick={() => handleLogout(false)}
                 className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold text-xs transition-colors"
               >
                 Logout From This Device

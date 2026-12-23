@@ -449,6 +449,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ profile, onClose, onUpdat
                 <option value={3}>3 Logins</option>
                 <option value={5}>5 Logins</option>
                 <option value={10}>10 Logins</option>
+                <option value={-1}>∞ No Limit (Unlimited Devices)</option>
               </select>
             </div>
           </div>
@@ -2319,7 +2320,7 @@ const UsersTabContent: React.FC<{
               <td className="p-4 text-center"><StatusBadge status={p.status}/></td>
               <td className="p-4 text-center">
                 <span className="inline-flex items-center px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold border border-slate-200">
-                  {p.maxAllowedSessions || 1} Login{(p.maxAllowedSessions || 1) > 1 ? "s" : ""}
+                  {p.maxAllowedSessions === -1 ? "∞ No Limit" : `${p.maxAllowedSessions || 1} Login${(p.maxAllowedSessions || 1) > 1 ? "s" : ""}`}
                 </span>
               </td>
               <td className="p-4 text-center text-xs text-slate-500">
@@ -2387,7 +2388,7 @@ const UsersTabContent: React.FC<{
           <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-lg text-center text-xs">
             <div>
               <div className="text-[10px] text-slate-400 uppercase font-bold">Logins</div>
-              <div className="font-bold text-slate-700">{p.maxAllowedSessions || 1}</div>
+              <div className="font-bold text-slate-700">{p.maxAllowedSessions === -1 ? "∞ No Limit" : (p.maxAllowedSessions || 1)}</div>
             </div>
             <div>
               <div className="text-[10px] text-slate-400 uppercase font-bold">Invoices</div>
