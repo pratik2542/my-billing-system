@@ -261,7 +261,7 @@ export const DEMO_SESSION_DURATION_MS = 10 * 60 * 1000; // 10 minutes
 
 export const DEFAULT_DEMO_SETTINGS: BusinessSettings = {
   ...DEFAULT_BUSINESS_SETTINGS,
-  name: 'NORTHSTAR TRADING CO.',
+  name: 'NORTH TRADING',
   subName: 'WHOLESALE & GLOBAL SUPPLIES',
   address: '742 MAPLEWOOD AVE, SUITE 4B, AUSTIN, TX 78701, USA',
   mobile: '+1 (512) 555-0194',
@@ -280,7 +280,7 @@ export const DEFAULT_DEMO_SETTINGS: BusinessSettings = {
   bankBranch: 'AUSTIN MAIN BRANCH',
   upiId: 'demo@okaxis',
   showUpiQr: true,
-  signatureName: 'Northstar Trading Co.',
+  signatureName: 'North Trading',
 };
 
 export function isDemoAccountEmail(email?: string | null): boolean {

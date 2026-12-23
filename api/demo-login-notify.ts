@@ -110,6 +110,12 @@ export default async function handler(req: any, res: any) {
     // Server-side IP & Geo headers (populated by Vercel Edge / Reverse Proxy)
     const forwardedFor = safeHeader(req, 'x-forwarded-for');
     const ip = (forwardedFor.split(',')[0] || safeHeader(req, 'x-real-ip') || 'Unknown').trim();
+
+    // Support lightweight IP lookup mode before/during demo login check
+    if (body?.action === 'getIp') {
+      sendJson(res, 200, { ok: true, ip });
+      return;
+    }
     const city = decodeURIComponent(safeHeader(req, 'x-vercel-ip-city') || '') || 'Unknown';
     const region = safeHeader(req, 'x-vercel-ip-country-region') || 'Unknown';
     const country = safeHeader(req, 'x-vercel-ip-country') || 'Unknown';

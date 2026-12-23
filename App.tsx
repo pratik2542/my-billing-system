@@ -508,9 +508,10 @@ const App: React.FC = () => {
         }
         setPermissionError(null);
       } else {
-        setSettings(DEFAULT_BUSINESS_SETTINGS);
+        const fallbackSettings = isDemoAccountEmail(user.email) ? DEFAULT_DEMO_SETTINGS : DEFAULT_BUSINESS_SETTINGS;
+        setSettings(fallbackSettings);
         if (!hasUnsavedSettingsRef.current) {
-          setTempSettings(DEFAULT_BUSINESS_SETTINGS);
+          setTempSettings(fallbackSettings);
         }
       }
     }, (err) => {
@@ -789,7 +790,10 @@ const App: React.FC = () => {
       prodSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
       custSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
       await Promise.all(deletions);
-      await setDoc(getSettingsRef(), sanitizeForFirestore({ ...DEFAULT_DEMO_SETTINGS, nextInvoiceNumber: 1 }));
+      const demoDefaults = sanitizeForFirestore({ ...DEFAULT_DEMO_SETTINGS, nextInvoiceNumber: 1 });
+      await setDoc(getSettingsRef(), demoDefaults);
+      setSettings(DEFAULT_DEMO_SETTINGS);
+      setTempSettings(DEFAULT_DEMO_SETTINGS);
     } catch (err) {
       console.warn('Error clearing demo data:', err);
     }
@@ -1736,36 +1740,83 @@ const compressImageToMaxDataUrl = (
     }
 
     const currentSid = getOrInitSessionId();
-    // 1. Send demo login notification email once per session
+    // 1. Enforce 2 demo logins per IP per 24h + send email alert + clean stale data on fresh login
     if (demoNotifiedSessionRef.current !== currentSid) {
       demoNotifiedSessionRef.current = currentSid;
-      const { device, browser } = parseDeviceInfo(navigator.userAgent);
       const notifyBase = Capacitor.isNativePlatform() ? 'https://billing.xlogik.net' : '';
-      fetch(`${notifyBase}/api/demo-login-notify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          demoEmail: user.email || DEMO_ACCOUNT_EMAIL,
-          device,
-          browser,
-          platform: navigator.platform || 'Unknown',
-          language: navigator.language || 'Unknown',
-          screen: typeof window !== 'undefined' && window.screen ? `${window.screen.width}x${window.screen.height}` : 'Unknown',
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown',
-          referrer: document.referrer || 'Direct',
-          pageUrl: window.location.href,
-          userAgent: navigator.userAgent,
-        }),
-      }).catch(() => {});
-
-      // Clean any leftover demo data from a visitor who closed the tab without logging out
+      let isFreshDemoSession = true;
       try {
-        if (!sessionStorage.getItem('ubs_demo_started_at')) {
-          clearDemoAccountData();
+        isFreshDemoSession = !sessionStorage.getItem('ubs_demo_started_at');
+      } catch {}
+
+      (async () => {
+        if (isFreshDemoSession) {
+          try {
+            const ipRes = await fetch(`${notifyBase}/api/demo-login-notify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'getIp' }),
+            });
+            const ipData = await ipRes.json().catch(() => ({}));
+            const rawIp = String(ipData?.ip || '').trim();
+            if (rawIp && rawIp !== 'Unknown') {
+              const ipKey = rawIp.replace(/[^a-zA-Z0-9._-]/g, '_');
+              const limitRef = doc(db, 'users', user.uid, 'demoIpLimits', ipKey);
+              const limitSnap = await getDoc(limitRef);
+              const now = Date.now();
+              const oneDayMs = 24 * 60 * 60 * 1000;
+              if (limitSnap.exists()) {
+                const limitData = limitSnap.data() as any;
+                const withinDay = (now - (limitData.firstLoginAt || 0)) < oneDayMs;
+                if (withinDay && (limitData.count || 0) >= 2) {
+                  try { sessionStorage.removeItem('ubs_demo_started_at'); } catch {}
+                  wasRegisteredRef.current = false;
+                  demoNotifiedSessionRef.current = null;
+                  await signOut(auth);
+                  setLoginError('Demo limit reached: Maximum 2 demo logins per IP address every 24 hours. Please try again tomorrow or request a full account.');
+                  return;
+                }
+                await setDoc(limitRef, {
+                  ip: rawIp,
+                  count: withinDay ? (limitData.count || 0) + 1 : 1,
+                  firstLoginAt: withinDay ? limitData.firstLoginAt : now,
+                  lastLoginAt: now,
+                }, { merge: true });
+              } else {
+                await setDoc(limitRef, {
+                  ip: rawIp,
+                  count: 1,
+                  firstLoginAt: now,
+                  lastLoginAt: now,
+                });
+              }
+            }
+          } catch (e) {
+            console.warn('Demo IP check warning:', e);
+          }
+
+          // Clean any leftover demo data from a visitor who closed the tab without logging out
+          await clearDemoAccountData();
         }
-      } catch {
-        clearDemoAccountData();
-      }
+
+        const { device, browser } = parseDeviceInfo(navigator.userAgent);
+        fetch(`${notifyBase}/api/demo-login-notify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            demoEmail: user.email || DEMO_ACCOUNT_EMAIL,
+            device,
+            browser,
+            platform: navigator.platform || 'Unknown',
+            language: navigator.language || 'Unknown',
+            screen: typeof window !== 'undefined' && window.screen ? `${window.screen.width}x${window.screen.height}` : 'Unknown',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown',
+            referrer: document.referrer || 'Direct',
+            pageUrl: window.location.href,
+            userAgent: navigator.userAgent,
+          }),
+        }).catch(() => {});
+      })();
     }
 
     let startedAt = Date.now();
